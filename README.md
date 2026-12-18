@@ -23,6 +23,12 @@ npx --yes serve -l 8080
 
 Open **http://localhost:8080/** in a browser. The app loads built-in GFS/GEFS runs and may fetch live data over the network.
 
+## Live preview
+
+**https://jay331-code.github.io/polar-vortex-explorer/** (GitHub Pages, `main` branch)
+
+Canonical private git remote (Cursor Origin): `https://origin.cursor.com/git/jay-fc9wr/polar-vortex-explorer.git`
+
 ## Phase 2 (not in this repo yet)
 
 Modularizing the monolithic `index.html` will use the scripts under `sources/` as reference; behavior of the served app should remain unchanged until that work is done explicitly.
