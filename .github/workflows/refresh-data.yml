@@ -1,0 +1,73 @@
+name: Refresh Polar Vortex data
+
+on:
+  schedule:
+  - cron: "30 7 * * *"
+  - cron: "30 19 * * *"
+  workflow_dispatch:
+    inputs:
+      include_accuracy:
+        description: Include forecast accuracy dataset (slow)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Cache forecast accuracy JSON
+      uses: actions/cache@v4
+      with:
+        path: data/accuracy_data.json
+        key: pv-accuracy-${{ github.ref_name }}-${{ github.run_id }}
+        restore-keys: pv-accuracy-${{ github.ref_name }}-
+
+    - name: Install system GRIB libs
+      run: sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libeccodes0 libeccodes-dev
+
+    - name: Install Python dependencies
+      run: pip install -r scripts/requirements.txt
+
+    - name: Fetch datasets
+      run: |
+        ARGS=""
+        if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "30 19 * * *" ]; then
+          ARGS="--skip-accuracy"
+        fi
+        if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.include_accuracy }}" != "true" ]; then
+          ARGS="--skip-accuracy"
+        fi
+        python3 scripts/refresh_all.py $ARGS
+
+    - name: Build v1.9.0 HTML
+      run: python3 scripts/build_v190.py
+
+    - uses: actions/configure-pages@v5
+      with:
+        enablement: true
+
+    - uses: actions/upload-pages-artifact@v3
+      with:
+        path: dist
+
+    - id: deployment
+      uses: actions/deploy-pages@v4
