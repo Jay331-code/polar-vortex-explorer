@@ -13,9 +13,15 @@
     });
     if (window.PV187Scale && typeof PV187Scale.offScale === "function") PV187Scale.offScale();
   }
+  function onScrollLike(ev) {
+    if (ev.type === "touchmove") {
+      var t = ev.target;
+      if (t && t.closest && t.closest(".pv-scale")) return;
+    }
+    dismissChartDetail();
+  }
   ["scroll", "touchmove", "wheel"].forEach(function (ev) {
-    window.addEventListener(ev, dismissChartDetail, { passive: true, capture: true });
-    document.addEventListener(ev, dismissChartDetail, { passive: true, capture: true });
+    window.addEventListener(ev, onScrollLike, { passive: true, capture: true });
   });
   document.addEventListener("touchstart", function (e) {
     if (!e.target.closest(".pv-scale")) dismissChartDetail();

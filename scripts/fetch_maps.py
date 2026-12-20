@@ -27,7 +27,7 @@ from lib.cycles import CT, candidate_cycles, now_ct, run_key
 G = C.G
 OUT_NAME = "v14_data.json"
 
-FORECAST_HOURS = [0, 72, 120, 168, 240]
+FORECAST_HOURS = list(range(0, 241, 24))
 LEVELS = (10, 50)
 
 # Target compact grids (pole-to-pole, matches v1.8 parseMapBlob)
@@ -41,9 +41,50 @@ assert LAT2.size == 91 and LON2.size == 180
 assert LAT4.size == 46 and LON4.size == 90
 assert LAT1.size == 181 and LON1.size == 360
 
-GFS_RUNS = candidate_cycles("gfs", max_cycles=4)
 IFS_RUNS = candidate_cycles("ifs", max_cycles=2)
 AIFS_RUNS = candidate_cycles("aifs", max_cycles=4)
+
+
+def gfs_runs_for_fetch(out_dir: Path) -> list[tuple[str, str]]:
+    """Prefer GFS cycle from gfs_snapshot.json (wind) so header and maps align."""
+    pref: tuple[str, str] | None = None
+    snap = out_dir / "gfs_snapshot.json"
+    if snap.exists():
+        j = json.loads(snap.read_text())
+        cy = j.get("cycle", {})
+        d, h = cy.get("date"), cy.get("hour_utc")
+        if d and h is not None:
+            pref = (str(d), str(int(h)).zfill(2))
+    cands = candidate_cycles("gfs", max_cycles=4)
+    if pref:
+        rest = [x for x in cands if x != pref]
+        return [pref] + rest[:3]
+    return cands
+
+
+def run_is_complete(run: dict, hours: list[int], levels: tuple[int, ...]) -> bool:
+    lvls = run.get("levels", {})
+    for lev in levels:
+        key = str(lev)
+        if key not in lvls:
+            return False
+        for h in hours:
+            if str(h) not in lvls[key]:
+                return False
+    return True
+
+
+def prune_incomplete_runs(models: dict, hours: list[int], levels: tuple[int, ...]) -> dict[str, list[str]]:
+    kept: dict[str, list[str]] = {}
+    for m, md in models.items():
+        to_del = [
+            rk for rk, run in md.get("runs", {}).items()
+            if not run_is_complete(run, hours, levels)
+        ]
+        for rk in to_del:
+            del md["runs"][rk]
+        kept[m] = sorted(md.get("runs", {}).keys())
+    return kept
 
 GFS_VARS = {"tmp": "TMP", "hgt": "HGT", "u": "UGRD", "v": "VGRD"}
 ECMWF_VARS = {"tmp": "t", "hgt": "gh", "u": "u", "v": "v"}
@@ -371,6 +412,10 @@ def assemble(results: list[dict], missing: list[dict], elapsed: float, fetch_ts:
     for m, note in units_notes.items():
         models[m]["decode"] = note
 
+    prune_incomplete_runs(models, FORECAST_HOURS, LEVELS)
+    if not models["gfs"]["runs"]:
+        raise RuntimeError("No complete GFS map run after pruning incomplete slices")
+
     # Sanity: f0 10 hPa U60 and polar-cap min T for each run
     sanity: dict[str, Any] = {}
     for mname, m in models.items():
@@ -477,8 +522,9 @@ def main(out_dir: Path, manifest: dict) -> dict:
     fetch_ts = now_ct()
     print(f"Polar Vortex Explorer maps fetch starting {fetch_ts.strftime('%Y-%m-%d %H:%M:%S CT')}")
 
+    gfs_runs = gfs_runs_for_fetch(out_dir)
     plan: list[dict] = []
-    for date, cyc in GFS_RUNS:
+    for date, cyc in gfs_runs:
         for h in FORECAST_HOURS:
             plan.append({"model": "gfs", "date": date, "cycle": cyc, "hour": h})
     for date, cyc in IFS_RUNS:
@@ -490,7 +536,7 @@ def main(out_dir: Path, manifest: dict) -> dict:
 
     n_slices = len(plan) * len(LEVELS)
     print(f"Planned {len(plan)} indexes, {n_slices} slices "
-          f"(GFS {len(GFS_RUNS)} runs, IFS {len(IFS_RUNS)} runs, AIFS {len(AIFS_RUNS)} runs; "
+          f"(GFS {len(gfs_runs)} runs, IFS {len(IFS_RUNS)} runs, AIFS {len(AIFS_RUNS)} runs; "
           f"hours={FORECAST_HOURS}; levels={list(LEVELS)}; vars=tmp,hgt,u,v)")
 
     print("Phase 1 — fetching .idx / .index files (byte-range maps only)...")
@@ -538,16 +584,16 @@ def main(out_dir: Path, manifest: dict) -> dict:
     print(f"Succeeded slices: {len(results)} / {n_slices}   missing: {len(missing)}")
 
     cycles_summary = {
-        "gfs": [run_key(d, c) for d, c in GFS_RUNS],
-        "ifs": [run_key(d, c) for d, c in IFS_RUNS],
-        "aifs": [run_key(d, c) for d, c in AIFS_RUNS],
+        m: sorted(payload["models"][m]["runs"].keys()) for m in ("gfs", "ifs", "aifs")
     }
     info = {
         "file": OUT_NAME,
         "cycles": cycles_summary,
+        "cycles_actual": True,
         "elapsed_s": round(elapsed, 1),
         "slices_ok": len(results),
         "slices_total": n_slices,
+        "gfs_preferred": run_key(*gfs_runs[0]) if gfs_runs else None,
     }
     manifest["datasets"][OUT_NAME] = info
     if not results:

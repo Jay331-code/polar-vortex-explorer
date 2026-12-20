@@ -41,6 +41,7 @@ def replace_script_json(html: str, script_id: str, payload: dict) -> str:
     if not m:
         raise SystemExit(f"script #{script_id} not found")
     blob = json.dumps(payload, separators=(",", ":"))
+    blob = blob.replace("</", "<\\/")
     return html[: m.start()] + m.group(1) + blob + m.group(3) + html[m.end() :]
 
 
@@ -63,7 +64,7 @@ def merge_pv_data(pv: dict, gfs: dict, v14: dict, manifest: dict) -> dict:
     )
     mr = map_runs_meta(v14)
     pv["map_runs"] = mr
-    pv["map_hours"] = v14.get("hours", [0, 72, 120, 168, 240])
+    pv["map_hours"] = v14.get("hours", list(range(0, 241, 24)))
     pv["maps_fetched_at_ct"] = v14.get("fetched_at_ct")
     pv["maps_fetched_at_utc"] = v14.get("fetched_at_utc")
     pv["maps_note"] = v14.get("note")
@@ -71,23 +72,29 @@ def merge_pv_data(pv: dict, gfs: dict, v14: dict, manifest: dict) -> dict:
     return pv
 
 
-def cycle_stamps_from_manifest(manifest: dict) -> dict:
+def cycle_stamps_from_manifest(manifest: dict, gfs_wind: dict) -> dict:
     ds = manifest.get("datasets", {})
-    out = {}
-    if "gfs_snapshot.json" in ds and "cycle" in ds["gfs_snapshot.json"]:
-        out["gfs"] = ds["gfs_snapshot.json"]["cycle"]
-    if "v14_data.json" in ds and "cycles" in ds["v14_data.json"]:
-        cyc = ds["v14_data.json"]["cycles"]
-        for m in ("ifs", "aifs"):
-            if cyc.get(m):
-                rk = cyc[m][0]
-                d, h = rk.split("T")
-                out[m] = {
-                    "date": d,
-                    "hour_utc": int(h.replace("z", "")),
-                    "init_iso_utc": f"{d[:4]}-{d[4:6]}-{d[6:8]}T{h.replace('z','')}:00:00Z",
-                    "label_utc": f"{d[:4]}-{d[4:6]}-{d[6:8]} {h.replace('z','')}:00 UTC",
-                }
+    out: dict = {}
+    if gfs_wind.get("cycle"):
+        out["gfs"] = gfs_wind["cycle"]
+    v14 = ds.get("v14_data.json", {})
+    cyc = v14.get("cycles") or {}
+    for m in ("ifs", "aifs"):
+        keys = cyc.get(m) or []
+        if not keys:
+            continue
+        rk = keys[-1]
+        if "T" in rk:
+            d, h = rk.split("T")
+            h = h.replace("z", "")
+        else:
+            continue
+        out[m] = {
+            "date": d,
+            "hour_utc": int(h),
+            "init_iso_utc": f"{d[:4]}-{d[4:6]}-{d[6:8]}T{h}:00:00Z",
+            "label_utc": f"{d[:4]}-{d[4:6]}-{d[6:8]} {h}:00 UTC",
+        }
     if "ssw_flux_data.json" in ds and "gefs_cycle" in ds["ssw_flux_data.json"]:
         out["gefs"] = ds["ssw_flux_data.json"]["gefs_cycle"]
     return out
@@ -104,15 +111,20 @@ def apply_version_strings(html: str) -> str:
 def replace_wiring(html: str) -> str:
     start = html.find("// ---- v1.8.7 refresh:")
     if start < 0:
+        start = html.find("// ---- v1.9.0 refresh wiring:")
+    if start < 0:
         start = html.find("// ---- v1.5 refresh button wiring ----\n")
     if start < 0:
-        start = html.find("// ---- v1.8.7 refresh: automatic on open")
-    if start < 0:
         raise SystemExit("refresh wiring block not found")
-    scr = html.rfind("<script>", 0, start)
-    end = html.find("</script>", start)
+    script_close = html.find("</script>", start)
+    if script_close < 0:
+        raise SystemExit("refresh wiring script close not found")
+    end_iife = html.rfind("})();", start, script_close)
+    if end_iife < 0:
+        raise SystemExit("refresh wiring IIFE end not found")
+    end = end_iife + len("})();")
     wiring = (PATCHES / "wiring190.js").read_text(encoding="utf-8")
-    return html[: scr + len("<script>")] + wiring + html[end:]
+    return html[:start] + wiring + html[end:]
 
 
 def inject_patch190(html: str) -> str:
@@ -121,6 +133,135 @@ def inject_patch190(html: str) -> str:
     if "pv190-touch-dismiss" in html:
         return html
     return html.replace("</body>", block + "</body>", 1)
+
+
+def patch_fa_static_html(html: str, fa: dict) -> str:
+    runs = fa.get("runs") or []
+    latest = sorted(runs, key=lambda r: r.get("init_utc", ""))[-4:]
+    labels = [r.get("label", "") for r in latest if r.get("label")]
+    if labels:
+        cap = (
+            "The four most recent GFS runs ("
+            + ", ".join(labels)
+            + ") at the same valid times. A tight spread means a stable forecast."
+        )
+        html = re.sub(
+            r'<p class="desc one">The four Nov 30 GFS runs at the same valid times\..*?</p>',
+            f'<p class="desc one">{cap}</p>',
+            html,
+            count=1,
+            flags=re.S,
+        )
+        ths = "".join(f'<th scope="col">{lb}</th>' for lb in labels)
+        html = re.sub(
+            r"<thead>\s*<tr>\s*<th scope=\"col\">Valid time</th>.*?</tr>\s*</thead>",
+            f"<thead><tr><th scope=\"col\">Valid time</th>{ths}<th scope=\"col\">Run spread</th></tr></thead>",
+            html,
+            count=1,
+            flags=re.S,
+        )
+        shift_desc = (
+            "The table below compares the four most recent consecutive GFS runs ("
+            + ", ".join(labels)
+            + ") at the same valid times (dProg/dt). A tight cluster means the forecast has been stable; "
+            "a growing spread means later days are less settled."
+        )
+        html = html.replace(
+            '<h3>Run-to-run shift (dProg/dt)</h3><p class="desc">The table below compares the four consecutive GFS runs on Nov 30 (00Z, 06Z, 12Z, and 18Z) at the same 00Z valid times. Forecasters call this dProg/dt — in plain English, “how the forecast shifted from one run to the next.” A tight cluster means the forecast has been stable; a growing spread means later days are less settled.</p>',
+            f'<h3>Run-to-run shift (dProg/dt)</h3><p class="desc">{shift_desc}</p>',
+        )
+    return html
+
+
+def patch_forecast_accuracy(html: str) -> str:
+    fa190 = (PATCHES / "fa190.js").read_text(encoding="utf-8")
+    anchor = "    const n10 = s.mae_day10_n;\n\n    $(\"faMae3\").textContent"
+    if anchor not in html:
+        raise SystemExit("FA inject anchor not found")
+    html = html.replace(anchor, "    const n10 = s.mae_day10_n;\n\n" + fa190 + "\n    $(\"faMae3\").textContent", 1)
+
+    html = html.replace(
+        '    $("faMae3Alt").textContent = "From " + n3 + " verifying 00Z mornings (Nov 20\u201330)."\n',
+        "",
+    )
+    html = html.replace(
+        '    $("faMae7Alt").textContent = "From " + n7 + " verifying 00Z mornings (Nov 20\u201330)."\n',
+        "",
+    )
+    html = re.sub(
+        r"\n    // Run-to-run spread at ~day 5.*?\n    const spreadD10 = spreadAt\(\"2026-12-10\"\);\n",
+        "\n",
+        html,
+        count=1,
+        flags=re.S,
+    )
+    html = re.sub(
+        r"\n    let takeaway = \"Over the last \".*?\n    takeawayEl\.textContent = takeaway;\n",
+        "\n",
+        html,
+        count=1,
+        flags=re.S,
+    )
+    html = re.sub(
+        r'\n    const metrics = FA\.metrics_by_lead \|\| \[\];\n'
+        r'    \$\(\"faErrDesc\"\)\.textContent = \"Mean Absolute Error \(MAE\).*?archive\.\";\n',
+        "\n    const metrics = FA.metrics_by_lead || [];\n",
+        html,
+        count=1,
+        flags=re.S,
+    )
+    html = re.sub(
+        r"\n    const RUN_COLORS = \{[\s\S]*?\};\n    const DEFAULT_ON = \{[\s\S]*?\};\n",
+        "\n",
+        html,
+        count=1,
+    )
+    html = re.sub(
+        r"\n    const tbody = document\.querySelector\(\"#faShiftTable tbody\"\);\n"
+        r"    const colOrder = \[[\s\S]*?\}\);\n",
+        "\n",
+        html,
+        count=1,
+    )
+    html = re.sub(
+        r"\n    renderVsChart\(\);\n\n      const tdSpread[\s\S]*?\n    \}\);\n\n    const footer",
+        "\n    renderVsChart();\n\n    const footer",
+        html,
+        count=1,
+    )
+    html = html.replace(
+        "Verifying window: 00Z Nov 20\u201330, 2026, at Day 1/3/5/7/10 leads",
+        'Verifying window: " + ((__FA190 && __FA190.winLabel) || "see fa-data") + "',
+    )
+    return html
+
+
+def patch_flux_card_dates(html: str) -> str:
+    html = html.replace(
+        'at " + fluxLead + " (" + plainCT((fluxPk && fluxPk.valid_utc) || flux.peak_valid_utc, flux.peak_valid_ct) + ")"',
+        'at " + plainCT((fluxPk && fluxPk.valid_utc) || flux.peak_valid_utc, flux.peak_valid_ct)',
+    )
+    html = html.replace(
+        ' at forecast hour f" + flux.peak_fhour + " (" + plainCT((fluxPk && fluxPk.valid_utc) || flux.peak_valid_utc, flux.peak_valid_ct) + ")."',
+        ' at forecast hour f" + flux.peak_fhour + " (" + plainCT((fluxPk && fluxPk.valid_utc) || flux.peak_valid_utc, flux.peak_valid_ct) + ")."',
+    )
+    return html
+
+
+def patch_fa_footer_script(html: str) -> str:
+    old = (
+        '        "  ·  Scored " + (stats.ok || 0) + " real NOAA GFS 1.0° UGRD:10 mb slices"\n'
+        '        " (byte-range only) fetched " + (FA.fetched_at_ct || "") +\n'
+        '        " from AWS Open Data. Verifying window from fa-data verification_window at Day 1/3/5/7/10 leads"\n'
+        '        " (n = " + n3 + " per lead, none missing). " +'
+    )
+    new = (
+        '        "  ·  Scored " + (stats.ok || 0) + " real NOAA GFS 1.0° UGRD:10 mb slices"\n'
+        '        " (byte-range only) fetched " + (FA.fetched_at_ct || "") +\n'
+        '        " from AWS Open Data. Verifying window: " + ((window.__FA190 && __FA190.winLabel) || "see fa-data") +\n'
+        '        " at Day 1/3/5/7/10 leads (n = " + n3 + " per lead). " +'
+    )
+    return html.replace(old, new)
 
 
 def update_footer(html: str) -> str:
@@ -163,6 +304,16 @@ def add_css(html: str) -> str:
     return html.replace("#btnApply187 { margin-left: 6px; }", "#btnApply187 { margin-left: 6px; }\n" + extra)
 
 
+def load_accuracy(html: str) -> tuple[dict, str]:
+    p = DATA / "accuracy_data.json"
+    if p.exists():
+        return json.loads(p.read_text()), "ok"
+    m = re.search(r'<script id="fa-data" type="application/json">(.*?)</script>', html, re.S)
+    if not m:
+        raise SystemExit("fa-data missing in template and accuracy_data.json absent")
+    return json.loads(m.group(1)), "cached"
+
+
 def main() -> None:
     manifest = load_json("manifest.json")
     v14 = load_json("v14_data.json")
@@ -171,18 +322,21 @@ def main() -> None:
     ssw = load_json("ssw_flux_data.json")
     trend = load_json("ssw_trend.json")
     gas = load_json("gas_data.json")
-    accuracy = load_json("accuracy_data.json")
 
     html = TEMPLATE.read_text(encoding="utf-8")
+    accuracy, accuracy_status = load_accuracy(html)
+    manifest.setdefault("accuracy", accuracy_status)
+
     pv = json.loads(re.search(r'<script id="pv-data"[^>]*>(.*?)</script>', html, re.S).group(1))
     pv = merge_pv_data(pv, gfs, v14, manifest)
 
     blob = pack_maps_blob(v14)
-    blob, map_runs = trim_blob_option_a(blob, pv["map_runs"])
+    prefer_gfs = gfs.get("cycle", {}).get("hour_utc")
+    blob, map_runs = trim_blob_option_a(blob, pv["map_runs"], prefer_gfs_cycle=prefer_gfs)
     pv["map_runs"] = map_runs
     b64 = base64.b64encode(zlib.compress(blob, 9)).decode("ascii")
 
-    cycles_stamp = cycle_stamps_from_manifest(manifest)
+    cycles_stamp = cycle_stamps_from_manifest(manifest, gfs)
     cycles_script = (
         '<script id="pv190-cycles" type="application/json">'
         + json.dumps(cycles_stamp, separators=(",", ":"))
@@ -190,6 +344,11 @@ def main() -> None:
     )
     if 'id="pv190-cycles"' not in html:
         html = html.replace('<script id="pv-data"', cycles_script + '<script id="pv-data"', 1)
+
+    html = patch_forecast_accuracy(html)
+    html = patch_fa_static_html(html, accuracy)
+    html = patch_flux_card_dates(html)
+    html = patch_fa_footer_script(html)
 
     html = replace_script_json(html, "pv-data", pv)
     html = replace_script_json(html, "pv-vertical", vertical)
@@ -217,12 +376,15 @@ def main() -> None:
         target.write_text(html, encoding="utf-8")
         print(f"Wrote {target} ({target.stat().st_size} bytes)")
 
-    for bad in ("20261212", "20261130", "Nov 30", "12/12"):
-        if bad in html and bad == "20261130" and "1958" in html:
-            continue
-        if bad in html:
-            print(f"WARN: stale marker {bad!r} still in output")
-    print("Build v1.9.0 OK")
+    manifest_path = DATA / "manifest.json"
+    manifest["accuracy"] = accuracy_status
+    manifest_path.write_text(json.dumps(manifest, indent=2))
+
+    visible = re.sub(r'<script id="fa-data"[^>]*>.*?</script>', "", html, count=1, flags=re.S)
+    for bad in ("Nov 30 00Z", "Nov 20–30", "The four Nov 30"):
+        if bad in visible:
+            print(f"WARN: stale marker {bad!r} still in visible HTML")
+    print(f"Build v1.9.0 OK (accuracy={accuracy_status})")
 
 
 if __name__ == "__main__":

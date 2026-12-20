@@ -6,7 +6,6 @@
   var PVd; try { PVd = JSON.parse($("pv-data").textContent); } catch (e) { return; }
   var cycles = {}; try { cycles = JSON.parse($("pv190-cycles").textContent); } catch (e) {}
   var live = window.__PV_LIVE;
-  var AUTO_KEY = "pv187-auto", TRY_KEY = "pv187-try", RETRY_MIN = 30, IDLE_APPLY_S = 15;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function J(id) { try { return JSON.parse($(id).textContent); } catch (e) { return null; } }
   function ct(iso) {
@@ -22,8 +21,6 @@
   }
   function ageH(iso) { var t = Date.parse(iso); return isFinite(t) ? (Date.now() - t) / 3600e3 : NaN; }
   function ageTxt(h) { return !isFinite(h) ? "" : h < 48 ? Math.max(0, Math.round(h)) + " h old" : Math.floor(h / 24) + " days old"; }
-  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
   function cycleStampRow() {
     var parts = [];
@@ -48,14 +45,7 @@
     back.hidden = false;
     st.textContent = "Showing NOAA data saved in this browser (" + live.download_mb.toFixed(1) + " MB, fetched " + live.fetched_at_ct + ").";
   } else if (window.__PV_LIVE_ERROR) { st.textContent = window.__PV_LIVE_ERROR; st.classList.add("err"); }
-  else { st.textContent = "Built-in data from NOAA/ECMWF open data (refreshed by GitHub Actions). Press Refresh from NOAA only when you want live GFS/GEFS in this browser."; }
-
-  var autoOn = lsGet(AUTO_KEY) === "on";
-  var lab = document.createElement("label"); lab.className = "pv187-auto"; lab.title = "Off by default in v1.9. When on, checks NOAA on open and may download ~105 MB.";
-  lab.innerHTML = '<input type="checkbox" id="chkAutoRefresh"> Update automatically';
-  back.parentNode.insertBefore(lab, back.nextSibling);
-  var chk = $("chkAutoRefresh"); chk.checked = autoOn;
-  chk.addEventListener("change", function () { autoOn = chk.checked; lsSet(AUTO_KEY, autoOn ? "on" : "off"); });
+  else { st.textContent = "Built-in data from NOAA/ECMWF open data (refreshed by GitHub Actions). Use Refresh GFS now only when you want a manual live NOAA download (~105 MB)."; }
 
   btn.title = "Download the newest NOAA GFS/GEFS data now (~105 MB). Only runs when you click — not on page open.";
   btn.textContent = "Refresh GFS now";

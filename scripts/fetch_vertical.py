@@ -99,8 +99,10 @@ def main(out_dir: Path, manifest: dict) -> dict:
         lev for lev in LEVELS_MB if all(f"{lev} mb" in available_by_hour[h] for h in FORECAST_HOURS)
     ]
     skipped = [lev for lev in LEVELS_MB if lev not in common_levels]
+    if skipped:
+        print(f"WARN: omitting pressure levels not present on every forecast hour: {skipped}")
     if not common_levels:
-        raise RuntimeError("No pressure levels across all forecast hours")
+        raise RuntimeError(f"No pressure levels across all forecast hours (missing notes: {missing_levels})")
 
     jobs = [
         (h, var, lev, f"{lev} mb")

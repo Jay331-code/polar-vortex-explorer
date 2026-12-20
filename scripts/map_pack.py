@@ -111,7 +111,12 @@ def newest_per_model(map_runs: dict) -> dict:
     return kept
 
 
-def trim_blob_option_a(blob: bytes, map_runs: dict) -> tuple[bytes, dict]:
+def trim_blob_option_a(
+    blob: bytes,
+    map_runs: dict,
+    *,
+    prefer_gfs_cycle: int | None = None,
+) -> tuple[bytes, dict]:
     """Keep only newest cycle per model (Option A size trim)."""
     view = blob
     assert view[:4] == b"PV14" and view[4] == 3
@@ -119,6 +124,10 @@ def trim_blob_option_a(blob: bytes, map_runs: dict) -> tuple[bytes, dict]:
     off = 7
     MODELS = ["gfs", "ifs", "aifs"]
     keep_cyc = {m: int(max(map_runs[m], key=lambda c: map_runs[m][c]["init_utc"])) for m in map_runs}
+    if prefer_gfs_cycle is not None and "gfs" in map_runs:
+        gcy = str(int(prefer_gfs_cycle))
+        if gcy in map_runs["gfs"]:
+            keep_cyc["gfs"] = int(gcy)
     kept = []
     for _ in range(n):
         model = view[off]

@@ -22,8 +22,8 @@ import fetch_vertical
 
 
 FETCHERS = [
-    ("maps", fetch_maps),
     ("gfs_wind", fetch_gfs_wind),
+    ("maps", fetch_maps),
     ("gefs_ssw", fetch_gefs_ssw),
     ("vertical", fetch_vertical),
     ("gas", fetch_gas),
@@ -57,6 +57,7 @@ def main() -> int:
     for name, mod in FETCHERS:
         if name == "accuracy" and args.skip_accuracy:
             print("Skipping accuracy fetch (--skip-accuracy)")
+            manifest["accuracy"] = "skipped"
             continue
         print(f"\n=== {name} ===")
         try:

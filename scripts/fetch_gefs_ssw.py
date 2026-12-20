@@ -49,7 +49,7 @@ def _probe_gefs() -> tuple[str, str]:
     )
 
 
-def _probe_gfs_100mb(preferred_cycle: str, date: str) -> str:
+def _probe_gfs_100mb(preferred_cycle: str, date: str) -> tuple[str, str]:
     cycles = [(date, preferred_cycle)] + [
         (d, c) for d, c in candidate_cycles("gfs", max_cycles=6) if c != preferred_cycle or d != date
     ]
@@ -59,13 +59,13 @@ def _probe_gfs_100mb(preferred_cycle: str, date: str) -> str:
         C.find_gfs_record(idx, "VGRD", "100 mb")
         C.find_gfs_record(idx, "TMP", "100 mb")
 
-    _, cycle = probe_index(
+    gfs_date, gfs_cycle = probe_index(
         lambda url: C.fetch_text(url, allow_404=True),
         cycles,
         lambda d, c: C.gfs_idx_url(d, c, 0),
         validate=validate,
     )
-    return cycle
+    return gfs_date, gfs_cycle
 
 
 def _fetch_gefs_u(date: str, cycle: str, member: str, hour: int) -> tuple[np.ndarray, dict]:
@@ -188,7 +188,7 @@ def main(out_dir: Path, manifest: dict) -> dict:
     fetched_ct, fetched_utc = C.fetched_timestamps()
 
     gefs_date, gefs_cycle = _probe_gefs()
-    gfs_cycle = _probe_gfs_100mb(gefs_cycle, gefs_date)
+    gfs_date, gfs_cycle = _probe_gfs_100mb(gefs_cycle, gefs_date)
 
     gefs_jobs = [(m, h) for m in MEMBERS for h in GEFS_HOURS]
     gfs_jobs = [(h, v) for h in GFS_FLUX_HOURS for v in ("VGRD", "TMP")]
@@ -205,7 +205,7 @@ def main(out_dir: Path, manifest: dict) -> dict:
 
     def work_gfs(item):
         h, var = item
-        raw = C.fetch_gfs_message(gefs_date, gfs_cycle, h, var, "100 mb")
+        raw = C.fetch_gfs_message(gfs_date, gfs_cycle, h, var, "100 mb")
         return ("gfs", item, *C.decode_grib_simple(raw))
 
     with ThreadPoolExecutor(max_workers=10) as ex:
@@ -229,7 +229,7 @@ def main(out_dir: Path, manifest: dict) -> dict:
     gfs_lats = gfs_lats_box[0]
     assert gefs_lats is not None and gfs_lats is not None
     gefs_init = datetime.strptime(gefs_date + gefs_cycle, "%Y%m%d%H").replace(tzinfo=timezone.utc)
-    gfs_init = datetime.strptime(gefs_date + gfs_cycle, "%Y%m%d%H").replace(tzinfo=timezone.utc)
+    gfs_init = datetime.strptime(gfs_date + gfs_cycle, "%Y%m%d%H").replace(tzinfo=timezone.utc)
 
     member_series: dict[str, list] = {}
     u_by_hour: dict[int, list[float]] = {h: [] for h in GEFS_HOURS}
@@ -283,7 +283,7 @@ def main(out_dir: Path, manifest: dict) -> dict:
     flux_peak = max(flux_series, key=lambda s: s["value_kms"])
 
     gefs_cy = cycle_labels(gefs_date, gefs_cycle)
-    gfs_cy = cycle_labels(gefs_date, gfs_cycle)
+    gfs_cy = cycle_labels(gfs_date, gfs_cycle)
 
     payload = {
         "title": "GEFS SSW probability and GFS 100 hPa eddy heat flux",

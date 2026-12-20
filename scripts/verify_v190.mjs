@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 import { mkdir } from "fs/promises";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const artifacts = "/opt/cursor/artifacts/polar-vortex-v190";
+const artifacts = "/opt/cursor/artifacts/polar-vortex-v190-fixed";
 const port = 8777;
 
 function staticServer() {
@@ -52,16 +52,50 @@ const dPage = await dCtx.newPage();
 const dMon = await monitorPage(dPage);
 const dResp = await dPage.goto(url, { waitUntil: "networkidle", timeout: 180000 });
 await dPage.waitForTimeout(8000);
-const dWebgl = await dPage.evaluate(() => {
+
+const desktopChecks = await dPage.evaluate(() => {
+  const pvG = typeof PVGrib2;
+  const pvR = typeof window.PVRefresh;
+  const refreshOk = pvG !== "undefined" && pvR !== "undefined";
   const c = document.querySelector("canvas");
   const gl = c && (c.getContext("webgl") || c.getContext("webgl2"));
-  return { gl: !!gl, hasCanvas: !!c };
+  const autoChk = document.getElementById("chkAutoRefresh");
+  const btn = document.getElementById("btnRefresh");
+  const status = document.getElementById("pvRefreshStatus")?.textContent || "";
+  let mapHours = [];
+  try {
+    const pv = JSON.parse(document.getElementById("pv-data").textContent);
+    mapHours = pv.map_hours || [];
+  } catch (_) {}
+  const daily = mapHours.filter((h) => h % 24 === 0);
+  const shiftCells = [...document.querySelectorAll("#faShiftTable tbody td")].map((td) => td.textContent.trim());
+  const realShift = shiftCells.filter((t) => t && t !== "—" && /^[\d.+−-]/.test(t));
+  const faSectionText = document.getElementById("forecastAccuracy")?.innerText || "";
+  const kpiCards = document.querySelectorAll("#kpis .card.kpi");
+  const card4Alt = kpiCards[3]?.querySelector(".alt")?.textContent || "";
+  const dupDate = /·\s*\w{3} \w{3} \d+.*\(\w{3} \w{3} \d+,/.test(card4Alt);
+  return {
+    refreshOk,
+    pvGrib2: pvG,
+    pvRefresh: pvR,
+    webgl: !!gl,
+    autoCheckbox: !!autoChk,
+    btnLabel: btn?.textContent || "",
+    statusHasRefreshGFS: /Refresh GFS now/i.test(status) || /built-in/i.test(status),
+    mapHourCount: daily.length,
+    mapHours: daily,
+    shiftRealCount: realShift.length,
+    faHasNov30: /Nov 30/.test(faSectionText),
+    card4Alt,
+    card4Dup: dupDate,
+  };
 });
-const stamps = await dPage.evaluate(() => document.querySelector(".pv190-cycles")?.innerText || "");
-await dPage.screenshot({ path: join(artifacts, "desktop-v190-globe.png") });
-await dPage.evaluate(() => window.scrollTo(0, 1100));
-await dPage.waitForTimeout(500);
-await dPage.screenshot({ path: join(artifacts, "desktop-v190-charts.png") });
+
+await dPage.evaluate(() => window.scrollTo(0, 0));
+await dPage.screenshot({ path: join(artifacts, "desktop-v190-header-fixed.png") });
+await dPage.evaluate(() => document.getElementById("forecastAccuracy")?.scrollIntoView({ block: "start" }));
+await dPage.waitForTimeout(800);
+await dPage.screenshot({ path: join(artifacts, "desktop-v190-accuracy-fixed.png") });
 await dCtx.close();
 
 const iCtx = await browser.newContext(devices["iPhone 12"]);
@@ -84,16 +118,46 @@ const tooltipDismiss = await iPage.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 150));
   return !hv.textContent.trim() && hv.hidden;
 });
-await iPage.screenshot({ path: join(artifacts, "iphone-v190.png"), fullPage: true });
+const scaleExempt = await iPage.evaluate(async () => {
+  const scale = document.querySelector(".pv-scale");
+  const hv = document.querySelector(".pv186-hover");
+  if (!scale || !hv) return null;
+  hv.textContent = "Should stay";
+  hv.hidden = false;
+  scale.dispatchEvent(new TouchEvent("touchmove", { bubbles: true, cancelable: true }));
+  await new Promise((r) => setTimeout(r, 100));
+  return hv.textContent.trim() === "Should stay";
+});
 await iCtx.close();
 await browser.close();
 server.close();
 
 const summary = {
-  desktop: { http: dResp?.status(), webgl: dWebgl, errors: dMon.pageErrors, stamps, auto105mb: dMon.bigNoaa },
-  iphone: { http: iResp?.status(), tooltipDismiss, errors: iMon.pageErrors },
+  desktop: {
+    http: dResp?.status(),
+    errors: dMon.pageErrors,
+    auto105mb: dMon.bigNoaa,
+    ...desktopChecks,
+  },
+  iphone: { http: iResp?.status(), tooltipDismiss, scaleExempt, errors: iMon.pageErrors },
 };
+
 console.log(JSON.stringify(summary, null, 2));
-const ok = summary.desktop.http === 200 && summary.desktop.webgl.gl && !summary.desktop.errors.length &&
-  !summary.desktop.auto105mb.length && summary.iphone.http === 200 && summary.iphone.tooltipDismiss === true;
+
+const ok =
+  summary.desktop.http === 200 &&
+  summary.desktop.refreshOk &&
+  summary.desktop.webgl &&
+  !summary.desktop.errors.length &&
+  !summary.desktop.auto105mb.length &&
+  !summary.desktop.autoCheckbox &&
+  summary.desktop.btnLabel === "Refresh GFS now" &&
+  summary.desktop.mapHourCount === 11 &&
+  summary.desktop.shiftRealCount > 4 &&
+  !summary.desktop.faHasNov30 &&
+  !summary.desktop.card4Dup &&
+  summary.iphone.http === 200 &&
+  summary.iphone.tooltipDismiss === true &&
+  summary.iphone.scaleExempt === true;
+
 process.exit(ok ? 0 : 1);

@@ -64,11 +64,14 @@ def fetch_bytes(
                 return None
             r.raise_for_status()
             return r.content
+        except requests.HTTPError as e:
+            last = e
+            if allow_404 and e.response is not None and e.response.status_code == 404:
+                return None
+            time.sleep(0.6 * (attempt + 1))
         except Exception as e:
             last = e
             time.sleep(0.6 * (attempt + 1))
-    if allow_404:
-        return None
     raise RuntimeError(f"Failed GET {url}: {last}")
 
 
@@ -79,13 +82,20 @@ def fetch_text(url: str, *, allow_404: bool = False) -> str | None:
     return raw.decode("utf-8", "replace")
 
 
-def head_length(url: str) -> int:
-    r = session().head(url, timeout=30)
-    r.raise_for_status()
-    cl = r.headers.get("Content-Length")
-    if not cl:
-        raise RuntimeError(f"No Content-Length for {url}")
-    return int(cl)
+def head_length(url: str, *, retries: int = RETRIES) -> int:
+    last: Exception | None = None
+    for attempt in range(retries):
+        try:
+            r = session().head(url, timeout=30)
+            r.raise_for_status()
+            cl = r.headers.get("Content-Length")
+            if not cl:
+                raise RuntimeError(f"No Content-Length for {url}")
+            return int(cl)
+        except Exception as e:
+            last = e
+            time.sleep(0.6 * (attempt + 1))
+    raise RuntimeError(f"Failed HEAD {url}: {last}")
 
 
 def gfs_idx_url(date: str, cycle: str, hour: int) -> str:
