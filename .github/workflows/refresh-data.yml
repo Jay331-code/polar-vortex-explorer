@@ -2,8 +2,8 @@ name: Refresh Polar Vortex data
 
 on:
   schedule:
-  - cron: "30 7 * * *"
-  - cron: "30 19 * * *"
+  - cron: "30 8 * * *"
+  - cron: "30 20 * * *"
   workflow_dispatch:
     inputs:
       include_accuracy:
@@ -50,7 +50,7 @@ jobs:
     - name: Fetch datasets
       run: |
         ARGS=""
-        if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "30 19 * * *" ]; then
+        if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "30 20 * * *" ]; then
           ARGS="--skip-accuracy"
         fi
         if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.include_accuracy }}" != "true" ]; then
