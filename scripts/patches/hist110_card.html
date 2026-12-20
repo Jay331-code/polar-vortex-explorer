@@ -1,0 +1,53 @@
+    <section class="card panel" id="windCard">
+      <div class="wind-card-head">
+        <h2>Wind at 60°N, 10 hPa <span class="win-tag" id="windWinTag">16 days</span></h2>
+        <div class="hist-mode-toggle" role="group" aria-label="Wind chart mode">
+          <button type="button" id="btnWindLive" aria-pressed="true"><span class="lbl-full">Live (16 days)</span><span class="lbl-short">Live</span></button>
+          <button type="button" id="btnWindHist" aria-pressed="false"><span class="lbl-full">Historical (1958–2025)</span><span class="lbl-short">Historical</span></button>
+        </div>
+      </div>
+      <p class="desc one" id="windLiveDesc">West-to-east wind around the Arctic, 19 miles up. Below 0 means the winds have reversed.</p>
+      <div class="chart-box" id="windLiveBox"><canvas id="windChart"></canvas></div>
+      <div id="windHistPanel">
+        <p class="desc one">Daily 60°N 10 hPa west-to-east wind from NOAA/NCEP–NCAR Reanalysis 1, 1958–2025. Winter reversals (Nov–Apr) are marked REVERSAL; May–Oct easterlies are the usual summer flow.</p>
+        <div class="hist-controls">
+          <div class="hist-row">
+            <label class="hist-season-lbl" for="histSeason">Winter Season</label>
+            <select id="histSeason" aria-label="Winter season"></select>
+            <button type="button" class="hist-pill" id="histPreset-winter" aria-pressed="true">Winter (Nov–Apr)</button>
+            <button type="button" class="hist-pill" id="histPreset-year" aria-pressed="false">Full Year</button>
+            <button type="button" class="hist-pill" id="histPreset-custom" aria-pressed="false">Custom</button>
+            <div class="hist-custom" id="histCustom">
+              <label>From <input type="date" id="histFrom" min="1958-01-01" max="2025-12-31" value="2024-11-01"></label>
+              <label>To <input type="date" id="histTo" min="1958-01-01" max="2025-12-31" value="2025-04-30"></label>
+            </div>
+          </div>
+          <div class="hist-row">
+            <span class="hist-ssw-label">MAJOR SSW REVERSALS</span>
+            <button type="button" class="hist-ssw-pill" id="ssw2009" title="Jump to Jan 29, 2009 peak reversal" aria-label="Jump to Jan 29, 2009 peak reversal" aria-pressed="false">Jan 2009</button>
+            <button type="button" class="hist-ssw-pill" id="ssw2018" title="Jump to Feb 14, 2018 peak reversal" aria-label="Jump to Feb 14, 2018 peak reversal" aria-pressed="false">Feb 2018</button>
+            <button type="button" class="hist-ssw-pill" id="ssw2019" title="Jump to Jan 10, 2019 peak reversal" aria-label="Jump to Jan 10, 2019 peak reversal" aria-pressed="false">Jan 2019</button>
+            <button type="button" class="hist-ssw-pill" id="ssw2021" title="Jump to Jan 15, 2021 peak reversal" aria-label="Jump to Jan 15, 2021 peak reversal" aria-pressed="false">Jan 2021</button>
+            <button type="button" class="hist-ssw-pill" id="ssw2023" title="Jump to Feb 28, 2023 peak reversal" aria-label="Jump to Feb 28, 2023 peak reversal" aria-pressed="false">Feb 2023</button>
+          </div>
+        </div>
+        <div class="chart-box" id="windHistBox"><canvas id="windHistChart" aria-label="Historical 60°N 10 hPa wind, 1958–2025"></canvas></div>
+        <div class="hist-readout" id="histReadout" aria-live="polite">
+          <span class="hist-date" id="histDate"></span>
+          <span class="hist-wind" id="histWind"></span>
+          <span class="hist-status" id="histStatus"></span>
+          <span class="hist-delta" id="histDelta"></span>
+        </div>
+        <div class="hist-playbar">
+          <div class="hist-play-btns" role="group" aria-label="Historical playback">
+            <button type="button" id="btnHistPrev" title="Previous day" aria-label="Previous day">&lt;</button>
+            <button type="button" id="btnHistPlay" title="Play historical days" aria-label="Play historical playback" aria-pressed="false">▶</button>
+            <button type="button" id="btnHistNext" title="Next day" aria-label="Next day">&gt;</button>
+            <button type="button" id="btnHistSpeed" title="Playback speed" aria-label="Playback speed">1×</button>
+          </div>
+          <div class="hist-scrub-wrap">
+            <input id="histScrub" type="range" min="0" max="1" step="1" value="0" aria-label="Historical day scrubber">
+          </div>
+        </div>
+      </div>
+    </section>

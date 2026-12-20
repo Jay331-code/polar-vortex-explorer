@@ -8,4 +8,5 @@ dist/
 __pycache__/
 *.pyc
 .venv/
+.hist_cache/
 

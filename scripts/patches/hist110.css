@@ -1,0 +1,89 @@
+/* v1.10.0 Historical Polar Vortex Chart Mode */
+#windCard { overflow-x: hidden; max-width: 100%; min-width: 0; }
+.wind-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.wind-card-head h2 { margin: 0 0 8px; }
+.hist-mode-toggle {
+  display: inline-flex; flex: none; border: 1px solid var(--border); border-radius: 999px;
+  overflow: hidden; background: var(--card); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.hist-mode-toggle button {
+  font: 600 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--muted); background: transparent;
+  border: 0; padding: 0 12px; cursor: pointer; min-height: 36px; white-space: nowrap;
+}
+.hist-mode-toggle button[aria-pressed="true"] {
+  color: var(--text); background: rgba(56,189,248,0.14); box-shadow: inset 0 0 0 1px #38BDF8; border-radius: 999px;
+}
+.hist-mode-toggle .lbl-short { display: none; }
+#windHistPanel { display: none; min-width: 0; }
+#windCard.is-hist #windLiveBox, #windCard.is-hist #windLiveDesc { display: none; }
+#windCard.is-hist #windHistPanel { display: block; }
+.hist-controls { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; min-width: 0; }
+.hist-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.hist-row label.hist-season-lbl { font: 600 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+#histSeason {
+  font: 500 13px/1.2 var(--mono); color: var(--text); background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 10px; min-height: 36px; max-width: 100%;
+}
+.hist-pill, .hist-ssw-pill {
+  font: 600 11px/1 var(--mono); letter-spacing: 0.06em; color: var(--muted); background: var(--card);
+  border: 1px solid var(--border); border-radius: 999px; padding: 0 12px; min-height: 36px; cursor: pointer;
+}
+.hist-pill[aria-pressed="true"] {
+  color: var(--text); border-color: #38BDF8; background: rgba(56,189,248,0.14);
+}
+.hist-ssw-label { font: 600 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.hist-ssw-pill.is-on, .hist-ssw-pill[aria-pressed="true"] {
+  color: #F87171; border-color: #F87171; background: rgba(248,113,113,0.12);
+}
+.hist-custom { display: none; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hist-custom.is-on { display: flex; }
+.hist-custom label { font: 600 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.hist-custom input[type="date"] {
+  font: 500 13px/1.2 var(--mono); color: var(--text); background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 6px 8px; min-height: 36px; color-scheme: dark;
+}
+html[data-theme="light"] .hist-custom input[type="date"] { color-scheme: light; }
+#windHistBox { height: 320px; position: relative; }
+.hist-readout {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0 0; padding: 10px 12px;
+  background: var(--tag-bg); border: 1px solid var(--border); border-radius: 12px;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); min-width: 0;
+}
+.hist-readout .hist-date { color: var(--text); font-size: 14px; }
+.hist-readout .hist-wind { font: 700 16px/1.2 var(--mono); color: var(--text); }
+.hist-readout .hist-wind.is-reversal { color: #F87171; }
+.hist-status {
+  font: 700 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; border-radius: 999px;
+  padding: 5px 8px; border: 1px solid var(--border); color: var(--muted);
+}
+.hist-status.is-reversal { color: #F87171; border-color: #F87171; background: rgba(248,113,113,0.12); }
+.hist-status.is-easterly { color: var(--muted); border-color: var(--border); background: rgba(138,143,152,0.12); }
+.hist-status.is-westerly { color: #38BDF8; border-color: rgba(56,189,248,0.45); background: rgba(56,189,248,0.10); }
+.hist-delta { color: var(--body); font-size: 13px; min-width: 0; }
+.hist-playbar { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; min-width: 0; }
+.hist-play-btns { display: flex; align-items: center; gap: 8px; flex: none; }
+.hist-play-btns button {
+  font: 600 13px/1 var(--mono); color: var(--text); background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; min-width: 40px; min-height: 36px; cursor: pointer; padding: 0 10px;
+}
+.hist-play-btns #btnHistPlay[aria-pressed="true"] { color: #38BDF8; border-color: #38BDF8; background: rgba(56,189,248,0.14); }
+.hist-play-btns #btnHistSpeed { border-radius: 999px; min-width: 44px; }
+.hist-scrub-wrap { flex: 1 1 auto; min-width: 0; }
+.hist-scrub-wrap input[type="range"] { width: 100%; accent-color: #38BDF8; }
+@media (max-width: 560px) {
+  .wind-card-head { flex-direction: column; align-items: stretch; }
+  .hist-mode-toggle { align-self: flex-start; }
+  #windHistBox { height: 240px; }
+  .hist-playbar { flex-direction: column; align-items: stretch; }
+  .hist-play-btns { width: 100%; }
+  .hist-scrub-wrap { width: 100%; }
+}
+@media (max-width: 430px) {
+  .hist-mode-toggle .lbl-full { display: none; }
+  .hist-mode-toggle .lbl-short { display: inline; }
+  .hist-readout { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 1399px), (pointer: coarse) {
+  .hist-mode-toggle button, .hist-pill, .hist-ssw-pill, .hist-play-btns button { min-height: 40px; }
+}
+html[data-theme="light"] .hist-readout { background: rgba(255,255,255,0.86); }
