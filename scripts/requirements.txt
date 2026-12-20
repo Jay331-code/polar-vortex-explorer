@@ -1,0 +1,5 @@
+# Polar Vortex Explorer v1.9.0 fetch scripts (Ubuntu 24.04)
+# System package required: sudo apt install libeccodes-dev (or libeccodes0 + eccodes-data)
+eccodes==2.40.1
+numpy==2.2.1
+requests==2.32.3
