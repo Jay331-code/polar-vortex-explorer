@@ -1,4 +1,4 @@
-# Polar Vortex Explorer v1.9.0
+# Polar Vortex Explorer v1.10.0
 
 Standalone **Polar Vortex Explorer** with a twice-daily **GitHub Actions** data refresh (NOAA GFS/GEFS + ECMWF IFS/AIFS open data) and **GitHub Pages** deploy from `dist/` (no huge HTML commits on `main`).
 
@@ -10,6 +10,8 @@ Standalone **Polar Vortex Explorer** with a twice-daily **GitHub Actions** data 
 | `scripts/refresh_all.py` | Fetches all datasets into `data/` (+ `data/manifest.json`) |
 | `scripts/build_v190.py` | Bakes fresh data into **`dist/index.html`** (and can update root `index.html` when run locally) |
 | `scripts/fetch_*.py` | Per-dataset NOAA/ECMWF byte-range fetchers |
+| `scripts/fetch_historical_r1.py` | One-time 1958–2025 R1 60°N 10 hPa u-wind series |
+| `sources/historical_60n_10hpa_1958-2025.json` | Static historical zonal-mean u (u-only) |
 | `scripts/requirements.txt` | Python deps (`eccodes`, `numpy`, `requests`) |
 | `.github/workflows/refresh-data.yml` | Cron refresh + Pages deploy |
 
@@ -22,10 +24,16 @@ pip install -r scripts/requirements.txt
 python3 scripts/refresh_all.py              # all 6 datasets
 python3 scripts/refresh_all.py --skip-accuracy   # afternoon-style run
 
+python3 scripts/fetch_historical_r1.py   # once, if the historical JSON is missing
 python3 scripts/build_v190.py
 python3 -m http.server 8080
 # open http://localhost:8080/dist/
 ```
+
+## v1.10.0 behavior
+
+- **Historical chart mode** on the Wind at 60°N card: Live (16-day GFS) or Historical (1958–2025 Reanalysis 1).
+- Globe, KPI cards, and forecast maps stay on the live/forecast snapshot.
 
 ## v1.9.0 behavior
 

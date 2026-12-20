@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Polar Vortex Explorer v1.9.0 index.html from data/ + v1.8.7 template."""
+"""Build Polar Vortex Explorer v1.10.0 index.html from data/ + v1.8.7 template."""
 from __future__ import annotations
 
 import base64
@@ -23,6 +23,7 @@ TEMPLATE = ROOT / "templates" / "index.v187.html"
 PATCHES = Path(__file__).resolve().parent / "patches"
 DIST = ROOT / "dist"
 OUT_INDEX = ROOT / "index.html"
+HIST_JSON = ROOT / "sources" / "historical_60n_10hpa_1958-2025.json"
 
 
 def load_json(name: str) -> dict:
@@ -54,7 +55,7 @@ def replace_pv_maps(html: str, b64: str) -> str:
 
 
 def merge_pv_data(pv: dict, gfs: dict, v14: dict, manifest: dict) -> dict:
-    pv["title"] = "Polar Vortex Forecast Explorer — v1.9.0"
+    pv["title"] = "Polar Vortex Forecast Explorer — v1.10.0"
     for k in ("cycle", "series", "kpis", "fetched_at_ct", "fetched_at_utc", "source"):
         if k in gfs:
             pv[k] = gfs[k]
@@ -101,10 +102,14 @@ def cycle_stamps_from_manifest(manifest: dict, gfs_wind: dict) -> dict:
 
 
 def apply_version_strings(html: str) -> str:
-    html = html.replace("Polar Vortex Explorer v1.8.7", "Polar Vortex Explorer v1.9.0")
-    html = html.replace("Polar Vortex Explorer · v1.8.7", "Polar Vortex Explorer · v1.9.0")
-    html = html.replace("/* Polar Vortex Explorer v1.8.7 globe", "/* Polar Vortex Explorer v1.9.0 globe")
-    html = html.replace('ver: "1.8.7"', 'ver: "1.9.0"')
+    html = html.replace("Polar Vortex Explorer v1.8.7", "Polar Vortex Explorer v1.10.0")
+    html = html.replace("Polar Vortex Explorer · v1.8.7", "Polar Vortex Explorer · v1.10.0")
+    html = html.replace("/* Polar Vortex Explorer v1.8.7 globe", "/* Polar Vortex Explorer v1.10.0 globe")
+    html = html.replace('ver: "1.8.7"', 'ver: "1.10.0"')
+    html = html.replace("Polar Vortex Explorer v1.9.0", "Polar Vortex Explorer v1.10.0")
+    html = html.replace("Polar Vortex Explorer · v1.9.0", "Polar Vortex Explorer · v1.10.0")
+    html = html.replace("/* Polar Vortex Explorer v1.9.0 globe", "/* Polar Vortex Explorer v1.10.0 globe")
+    html = html.replace('ver: "1.9.0"', 'ver: "1.10.0"')
     return html
 
 
@@ -349,6 +354,27 @@ def add_css(html: str) -> str:
     return html.replace("#btnApply187 { margin-left: 6px; }", "#btnApply187 { margin-left: 6px; }\n" + extra)
 
 
+def embed_historical(html: str) -> str:
+    """Embed the static 1958–2025 u-wind series into <script id="pv-hist">."""
+    if not HIST_JSON.exists():
+        raise FileNotFoundError(
+            f"Missing {HIST_JSON} — run scripts/fetch_historical_r1.py once to generate it"
+        )
+    payload = json.loads(HIST_JSON.read_text(encoding="utf-8"))
+    blob = json.dumps(payload, separators=(",", ":")).replace("</", "<\\/")
+    pat = re.compile(
+        r'(<script id="pv-hist" type="application/json">)(.*?)(</script>)',
+        re.S,
+    )
+    m = pat.search(html)
+    if m:
+        return html[: m.start()] + m.group(1) + blob + m.group(3) + html[m.end() :]
+    tag = f'<script id="pv-hist" type="application/json">{blob}</script>\n'
+    if '<script id="pv-data"' not in html:
+        raise SystemExit("pv-data script not found; cannot embed historical series")
+    return html.replace('<script id="pv-data"', tag + '<script id="pv-data"', 1)
+
+
 def load_accuracy(html: str) -> tuple[dict, str]:
     p = DATA / "accuracy_data.json"
     if p.exists():
@@ -395,6 +421,7 @@ def main() -> None:
     html = patch_flux_card_dates(html)
     html = patch_fa_footer_script(html)
 
+    html = embed_historical(html)
     html = replace_script_json(html, "pv-data", pv)
     html = replace_script_json(html, "pv-vertical", vertical)
     html = replace_script_json(html, "ssw-data", ssw)
@@ -429,7 +456,7 @@ def main() -> None:
     for bad in ("Nov 30 00Z", "Nov 20–30", "The four Nov 30"):
         if bad in visible:
             print(f"WARN: stale marker {bad!r} still in visible HTML")
-    print(f"Build v1.9.0 OK (accuracy={accuracy_status})")
+    print(f"Build v1.10.0 OK (accuracy={accuracy_status})")
 
 
 if __name__ == "__main__":
