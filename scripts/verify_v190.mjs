@@ -132,11 +132,52 @@ await mkdir("/opt/cursor/artifacts", { recursive: true });
 await dPage.screenshot({ path: "/opt/cursor/artifacts/desktop-v190-accuracy-fixed2.png" });
 await dCtx.close();
 
-const iCtx = await browser.newContext(devices["iPhone 12"]);
+const iCtx = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  userAgent: devices["iPhone 12"].userAgent,
+});
 const iPage = await iCtx.newPage();
 const iMon = await monitorPage(iPage);
 const iResp = await iPage.goto(url, { waitUntil: "networkidle", timeout: 180000 });
 await iPage.waitForTimeout(6000);
+await iPage.locator("#windChart").scrollIntoViewIfNeeded();
+await iPage.waitForTimeout(400);
+const windBox = await iPage.locator("#windChart").boundingBox();
+if (windBox) {
+  await iPage.touchscreen.tap(
+    windBox.x + windBox.width * 0.55,
+    windBox.y + windBox.height * 0.35,
+  );
+}
+await iPage.waitForTimeout(350);
+const chartTipScrollDismiss = await iPage.evaluate(async () => {
+  const tipOpen = (t) =>
+    t && (t.style.opacity === "1" || getComputedStyle(t).opacity === "1");
+  let tip = document.querySelector(".pv-chart-tip");
+  if (!tipOpen(tip)) {
+    const canvas = document.getElementById("windChart");
+    const chart = window.Chart && canvas && Chart.getChart(canvas);
+    if (!chart) return null;
+    const ds = chart.data.datasets.findIndex((d) => d.pvKind === "forecast");
+    const di = ds >= 0 ? ds : 3;
+    const idx = Math.min(10, Math.max(0, (chart.data.labels?.length || 1) - 1));
+    const rect = canvas.getBoundingClientRect();
+    chart.setActiveElements([{ datasetIndex: di, index: idx }]);
+    if (chart.tooltip?.setActiveElements) {
+      chart.tooltip.setActiveElements([{ datasetIndex: di, index: idx }], {
+        x: rect.width * 0.55,
+        y: rect.height * 0.35,
+      });
+    }
+    chart.update("none");
+    tip = document.querySelector(".pv-chart-tip");
+  }
+  if (!tipOpen(tip)) return false;
+  window.scrollBy(0, 500);
+  await new Promise((r) => setTimeout(r, 250));
+  return tip.style.opacity === "0";
+});
 await iPage.evaluate(() => document.getElementById("mapStage")?.scrollIntoView({ block: "start" }));
 await iPage.waitForTimeout(1500);
 const tooltipDismiss = await iPage.evaluate(async () => {
@@ -173,7 +214,13 @@ const summary = {
     auto105mb: dMon.bigNoaa,
     ...desktopChecks,
   },
-  iphone: { http: iResp?.status(), tooltipDismiss, scaleExempt, errors: iMon.pageErrors },
+  iphone: {
+    http: iResp?.status(),
+    chartTipScrollDismiss,
+    tooltipDismiss,
+    scaleExempt,
+    errors: iMon.pageErrors,
+  },
 };
 
 console.log(JSON.stringify(summary, null, 2));
@@ -193,6 +240,7 @@ const ok =
   summary.desktop.faSubtitlesLive === true &&
   !summary.desktop.card4Dup &&
   summary.iphone.http === 200 &&
+  summary.iphone.chartTipScrollDismiss === true &&
   summary.iphone.tooltipDismiss === true &&
   summary.iphone.scaleExempt === true;
 
