@@ -113,9 +113,7 @@ def replace_wiring(html: str) -> str:
     if start < 0:
         start = html.find("// ---- v1.9.0 refresh wiring:")
     if start < 0:
-        start = html.find("// ---- v1.5 refresh button wiring ----\n")
-    if start < 0:
-        raise SystemExit("refresh wiring block not found")
+        raise SystemExit("refresh wiring block not found (expected // ---- v1.8.7 refresh: or v1.9.0)")
     script_close = html.find("</script>", start)
     if script_close < 0:
         raise SystemExit("refresh wiring script close not found")
@@ -175,19 +173,16 @@ def patch_fa_static_html(html: str, fa: dict) -> str:
 
 def patch_forecast_accuracy(html: str) -> str:
     fa190 = (PATCHES / "fa190.js").read_text(encoding="utf-8")
-    anchor = "    const n10 = s.mae_day10_n;\n\n    $(\"faMae3\").textContent"
+    anchor = (
+        '    $("faBiasAlt").textContent = "Average of " + nBias + '
+        '" scored forecasts at 3-, 5-, and 7-day leads.";\n'
+    )
     if anchor not in html:
-        raise SystemExit("FA inject anchor not found")
-    html = html.replace(anchor, "    const n10 = s.mae_day10_n;\n\n" + fa190 + "\n    $(\"faMae3\").textContent", 1)
+        raise SystemExit("FA inject anchor (after faBiasAlt) not found")
+    html = html.replace(anchor, anchor + "\n" + fa190 + "\n", 1)
 
-    html = html.replace(
-        '    $("faMae3Alt").textContent = "From " + n3 + " verifying 00Z mornings (Nov 20\u201330)."\n',
-        "",
-    )
-    html = html.replace(
-        '    $("faMae7Alt").textContent = "From " + n7 + " verifying 00Z mornings (Nov 20\u201330)."\n',
-        "",
-    )
+    html = re.sub(r'\n    \$\("faMae3Alt"\)\.textContent = [^\n]+\n', "\n", html, count=1)
+    html = re.sub(r'\n    \$\("faMae7Alt"\)\.textContent = [^\n]+\n', "\n", html, count=1)
     html = re.sub(
         r"\n    // Run-to-run spread at ~day 5.*?\n    const spreadD10 = spreadAt\(\"2026-12-10\"\);\n",
         "\n",

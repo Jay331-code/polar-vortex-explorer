@@ -71,6 +71,33 @@ const desktopChecks = await dPage.evaluate(() => {
   const shiftCells = [...document.querySelectorAll("#faShiftTable tbody td")].map((td) => td.textContent.trim());
   const realShift = shiftCells.filter((t) => t && t !== "—" && /^[\d.+−-]/.test(t));
   const faSectionText = document.getElementById("forecastAccuracy")?.innerText || "";
+  const faMae3Alt = document.getElementById("faMae3Alt")?.textContent || "";
+  const faMae7Alt = document.getElementById("faMae7Alt")?.textContent || "";
+  let expectedWin = "";
+  try {
+    const fa = JSON.parse(document.getElementById("fa-data").textContent);
+    const vw = fa.verification_window || {};
+    function fmtUtc(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      return new Intl.DateTimeFormat("en-US", {
+        timeZone: "UTC",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }).format(d);
+    }
+    if (vw.start_utc && vw.end_utc) {
+      expectedWin = `${fmtUtc(vw.start_utc)}–${fmtUtc(vw.end_utc)}`;
+    }
+  } catch (_) {}
+  const faStaleText = /Nov 30|Nov 20[\u2013-]30/.test(
+    faSectionText + faMae3Alt + faMae7Alt,
+  );
+  const faSubtitlesLive = expectedWin
+    ? faMae3Alt.includes(expectedWin) && faMae7Alt.includes(expectedWin)
+    : faMae3Alt.includes("verifying 00Z mornings") && !faStaleText;
   const kpiCards = document.querySelectorAll("#kpis .card.kpi");
   const card4Alt = kpiCards[3]?.querySelector(".alt")?.textContent || "";
   const dupDate = /·\s*\w{3} \w{3} \d+.*\(\w{3} \w{3} \d+,/.test(card4Alt);
@@ -86,6 +113,11 @@ const desktopChecks = await dPage.evaluate(() => {
     mapHours: daily,
     shiftRealCount: realShift.length,
     faHasNov30: /Nov 30/.test(faSectionText),
+    faStaleText,
+    faMae3Alt,
+    faMae7Alt,
+    expectedWinLabel: expectedWin,
+    faSubtitlesLive,
     card4Alt,
     card4Dup: dupDate,
   };
@@ -96,6 +128,8 @@ await dPage.screenshot({ path: join(artifacts, "desktop-v190-header-fixed.png") 
 await dPage.evaluate(() => document.getElementById("forecastAccuracy")?.scrollIntoView({ block: "start" }));
 await dPage.waitForTimeout(800);
 await dPage.screenshot({ path: join(artifacts, "desktop-v190-accuracy-fixed.png") });
+await mkdir("/opt/cursor/artifacts", { recursive: true });
+await dPage.screenshot({ path: "/opt/cursor/artifacts/desktop-v190-accuracy-fixed2.png" });
 await dCtx.close();
 
 const iCtx = await browser.newContext(devices["iPhone 12"]);
@@ -155,6 +189,8 @@ const ok =
   summary.desktop.mapHourCount === 11 &&
   summary.desktop.shiftRealCount > 4 &&
   !summary.desktop.faHasNov30 &&
+  !summary.desktop.faStaleText &&
+  summary.desktop.faSubtitlesLive === true &&
   !summary.desktop.card4Dup &&
   summary.iphone.http === 200 &&
   summary.iphone.tooltipDismiss === true &&

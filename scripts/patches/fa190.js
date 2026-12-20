@@ -8,7 +8,7 @@
     if (!iso) return "";
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-    return new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric" }).format(d);
+    return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(d);
   }
   const winLabel = (startIso && endIso) ? (fmtWin(startIso) + "–" + fmtWin(endIso)) : "recent verifying mornings";
   var faRuns = FA.runs || [];

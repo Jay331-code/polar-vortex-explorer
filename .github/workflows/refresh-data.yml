@@ -38,10 +38,8 @@ jobs:
       uses: actions/cache@v4
       with:
         path: data/accuracy_data.json
-        key: pv-accuracy-${{ github.ref_name }}
-        restore-keys: |
-          pv-accuracy-main-
-          pv-accuracy-
+        key: pv-accuracy-${{ github.ref_name }}-${{ github.run_id }}
+        restore-keys: pv-accuracy-${{ github.ref_name }}-
 
     - name: Install system GRIB libs
       run: sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libeccodes0 libeccodes-dev
