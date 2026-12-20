@@ -36,9 +36,9 @@ def cycle_labels(date: str, cycle: str) -> dict:
     """CT/UTC labels matching embedded JSON in index.html."""
     init = cycle_init(date, cycle)
     init_ct = init.astimezone(CT)
-    label_ct = init_ct.strftime("%Y-%m-%d %-I:%M %p CT")
-    if label_ct[11] == " ":
-        label_ct = label_ct[:11] + "0" + label_ct[12:]
+    label_ct = init_ct.strftime("%Y-%m-%d %I:%M %p CT")
+    if len(label_ct) > 11 and label_ct[11] == "0":
+        label_ct = label_ct[:11] + label_ct[12:]
     return {
         "date": date,
         "hour_utc": int(cycle),

@@ -1,34 +1,46 @@
-# Polar Vortex Explorer v1.8.7
+# Polar Vortex Explorer v1.9.0
 
-Phase 1 lift-and-host repository for the standalone **Polar Vortex Explorer** web app (WebGL 3D globe, GFS/GEFS polar data, isotherms, wind flow, Seviour et al. 2013 vortex classification).
+Standalone **Polar Vortex Explorer** with a twice-daily **GitHub Actions** data refresh (NOAA GFS/GEFS + ECMWF IFS/AIFS open data) and **GitHub Pages** deploy from `dist/` (no huge HTML commits on `main`).
 
-## Repository layout
+## Layout
 
-| Path | Description |
-|------|-------------|
-| [`index.html`](index.html) | **Untouched v1.8.7 live app** — copied verbatim from the single-file release (~8.3 MB). No bundler or transform; serve as static HTML. |
-| [`sources/`](sources/) | Original v1.8.5–v1.8.7 **build and patch scripts** (`build_v185.py`, `build_v186.py`, `build_v187.py`, `pv186.js`, `pv187.js`, `early187.js`, `wiring187.js`) for version control and a future Phase 2 modular refactor. |
+| Path | Purpose |
+|------|---------|
+| `templates/index.v187.html` | Frozen **v1.8.7** UI shell (WebGL globe, charts, theme) |
+| `scripts/refresh_all.py` | Fetches all datasets into `data/` (+ `data/manifest.json`) |
+| `scripts/build_v190.py` | Bakes fresh data into **`dist/index.html`** (and can update root `index.html` when run locally) |
+| `scripts/fetch_*.py` | Per-dataset NOAA/ECMWF byte-range fetchers |
+| `scripts/requirements.txt` | Python deps (`eccodes`, `numpy`, `requests`) |
+| `.github/workflows/refresh-data.yml` | Cron refresh + Pages deploy |
 
-## Run locally
-
-From the repository root:
+## Local development
 
 ```bash
-# Python 3
-python3 -m http.server 8080
+pip install -r scripts/requirements.txt
+# Ubuntu: sudo apt-get install libeccodes0 libeccodes-dev
 
-# or Node (npx)
-npx --yes serve -l 8080
+python3 scripts/refresh_all.py              # all 6 datasets
+python3 scripts/refresh_all.py --skip-accuracy   # afternoon-style run
+
+python3 scripts/build_v190.py
+python3 -m http.server 8080
+# open http://localhost:8080/dist/
 ```
 
-Open **http://localhost:8080/** in a browser. The app loads built-in GFS/GEFS runs and may fetch live data over the network.
+## v1.9.0 behavior
 
-## Live preview
+- **No auto NOAA download on page open** — manual **Refresh GFS now** only (~105 MB).
+- **Per-model cycle stamps** (GFS, IFS, AIFS, GEFS) in the status banner.
+- **Mobile chart detail** banners dismiss on scroll / outside tap.
+- GitHub Actions: **07:30 UTC** full refresh (incl. accuracy); **19:30 UTC** skips accuracy.
 
-**https://jay331-code.github.io/polar-vortex-explorer/** (GitHub Pages, `main` branch)
+## GitHub Pages setup (Jay)
 
-Canonical private git remote (Cursor Origin): `https://origin.cursor.com/git/jay-fc9wr/polar-vortex-explorer.git`
+1. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions** (not “Deploy from branch”).
+2. After the first successful `Refresh Polar Vortex data` workflow, the site serves `dist/index.html` from the workflow artifact.
 
-## Phase 2 (not in this repo yet)
+Live site (until Actions deploy): [jay331-code.github.io/polar-vortex-explorer](https://jay331-code.github.io/polar-vortex-explorer/) — update via workflow after switching Pages source.
 
-Modularizing the monolithic `index.html` will use the scripts under `sources/` as reference; behavior of the served app should remain unchanged until that work is done explicitly.
+## Phase 2
+
+Modular refactor scripts remain under `sources/` (v1.8.5–v1.8.7 patch history).

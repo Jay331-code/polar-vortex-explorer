@@ -30,13 +30,16 @@ OUT_NAME = "v14_data.json"
 FORECAST_HOURS = [0, 72, 120, 168, 240]
 LEVELS = (10, 50)
 
-# Target compact grids
-LAT2 = np.arange(90, 19, -2, dtype=np.float64)   # 90..20, 36
+# Target compact grids (pole-to-pole, matches v1.8 parseMapBlob)
+LAT2 = np.arange(90, -91, -2, dtype=np.float64)   # 90..-90, 91
 LON2 = np.arange(0, 360, 2, dtype=np.float64)    # 0..358, 180
-LAT4 = np.arange(90, 21, -4, dtype=np.float64)   # 90..22, 18
+LAT4 = np.arange(90, -91, -4, dtype=np.float64)  # 90..-90, 46
 LON4 = np.arange(0, 360, 4, dtype=np.float64)    # 0..356, 90
-assert LAT2.size == 36 and LON2.size == 180
-assert LAT4.size == 18 and LON4.size == 90
+LAT1 = np.arange(90, -90.1, -1, dtype=np.float64)  # 90..-90, 181
+LON1 = np.arange(0, 360, 1, dtype=np.float64)    # 0..359, 360
+assert LAT2.size == 91 and LON2.size == 180
+assert LAT4.size == 46 and LON4.size == 90
+assert LAT1.size == 181 and LON1.size == 360
 
 GFS_RUNS = candidate_cycles("gfs", max_cycles=4)
 IFS_RUNS = candidate_cycles("ifs", max_cycles=2)
@@ -274,6 +277,7 @@ def process_slice(job: dict) -> dict:
     u60 = zonal_mean_at_lat(u, lats, 60.0)
     tmin = polar_cap_min(arrays["tmp"], lats, 60.0)
 
+    tmp1 = resample(arrays["tmp"], lats, lons, LAT1, LON1)
     tmp2 = resample(arrays["tmp"], lats, lons, LAT2, LON2)
     hgt2 = resample(arrays["hgt"], lats, lons, LAT2, LON2)
     ws2 = resample(wspd, lats, lons, LAT2, LON2)
@@ -281,6 +285,7 @@ def process_slice(job: dict) -> dict:
     v4 = resample(v, lats, lons, LAT4, LON4)
 
     packed = {
+        "tmp1": pack_uint8(tmp1),
         "tmp": pack_uint8(tmp2),
         "hgt": pack_uint8(hgt2),
         "wspd": pack_uint8(ws2),
@@ -394,7 +399,7 @@ def assemble(results: list[dict], missing: list[dict], elapsed: float, fetch_ts:
             "hires": {
                 "lats": LAT2.round(1).tolist(),
                 "lons": LON2.round(1).tolist(),
-                "shape": [36, 180],
+                "shape": [91, 180],
                 "step_deg": 2,
                 "fields": ["tmp", "hgt", "wspd"],
                 "pack": "uint8 min-max, zlib+base64",
@@ -403,7 +408,7 @@ def assemble(results: list[dict], missing: list[dict], elapsed: float, fetch_ts:
             "wind": {
                 "lats": LAT4.round(1).tolist(),
                 "lons": LON4.round(1).tolist(),
-                "shape": [18, 90],
+                "shape": [46, 90],
                 "step_deg": 4,
                 "fields": ["u", "v"],
                 "pack": "int8 scale=1 m/s, zlib+base64, clamped -127..127",

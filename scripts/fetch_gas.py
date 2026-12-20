@@ -19,7 +19,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _load_city_template() -> dict:
-    html = (REPO_ROOT / "index.html").read_text(encoding="utf-8", errors="replace")
+    tpl = REPO_ROOT / "templates" / "index.v187.html"
+    html = (tpl if tpl.exists() else REPO_ROOT / "index.html").read_text(encoding="utf-8", errors="replace")
     m = re.search(r'<script id="pv18-gas" type="application/json">(.*?)</script>', html, re.S)
     if not m:
         raise RuntimeError("pv18-gas template missing from index.html")
@@ -68,7 +69,13 @@ def main(out_dir: Path, manifest: dict) -> dict:
     template = _load_city_template()
     cities_meta = template["cities"]
 
-    date, cycle = _probe_cycle()
+    gfs_path = out_dir / "gfs_snapshot.json"
+    if gfs_path.exists():
+        gfs = json.loads(gfs_path.read_text())
+        date = gfs["cycle"]["date"]
+        cycle = f"{int(gfs['cycle']['hour_utc']):02d}"
+    else:
+        date, cycle = _probe_cycle()
     cy = cycle_labels(date, cycle)
     init = datetime.strptime(date + cycle, "%Y%m%d%H").replace(tzinfo=timezone.utc)
     by_day = _group_full_ct_days(init, GAS_HOURS)

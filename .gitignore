@@ -3,6 +3,11 @@ node_modules/
 *.log
 .vercel
 .netlify
+data/
+dist/
+__pycache__/
+*.pyc
+.venv/
 __pycache__/
 *.pyc
 
