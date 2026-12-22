@@ -1,0 +1,48 @@
+    <section class="card panel" id="hist3dCard" hidden>
+      <div class="hist3d-head">
+        <h2>Historical vortex globe <span class="win-tag">On demand</span></h2>
+      </div>
+      <p class="desc one">Daily 10 hPa height and temperature, and 850 hPa cold air, from NOAA/NCEP–NCAR Reanalysis 1. Nothing downloads until you pick an event. Drag to spin. The teal ring is 60°N, the same latitude as the wind chart.</p>
+      <div class="hist3d-row">
+        <label class="hist-season-lbl" for="hist3dEvent">Event</label>
+        <select id="hist3dEvent" aria-label="Historical 3D event">
+          <option value="">Choose an event</option>
+        </select>
+      </div>
+      <div class="hist3d-fields" role="group" aria-label="Globe field">
+        <button type="button" class="hist-pill" id="hist3dField-t10" aria-pressed="true">10 hPa temperature</button>
+        <button type="button" class="hist-pill" id="hist3dField-hgt10" aria-pressed="false">10 hPa height</button>
+        <button type="button" class="hist-pill" id="hist3dField-t850" aria-pressed="false">850 hPa cold air</button>
+      </div>
+      <div class="hist3d-layout">
+        <div class="hist3d-stage" id="hist3dStage">
+          <canvas id="hist3dCanvas" width="640" height="640" aria-label="Historical polar vortex globe"></canvas>
+          <div class="hist3d-banner" id="hist3dBanner">Choose an event to load the globe.</div>
+        </div>
+        <div class="hist3d-scale" id="hist3dScale">
+          <div class="hist3d-scale-title" id="hist3dScaleTitle">Temperature</div>
+          <div class="hist3d-scale-body">
+            <canvas id="hist3dScaleCanvas" width="16" height="280" aria-hidden="true"></canvas>
+            <div class="hist3d-ticks" id="hist3dTicks"></div>
+          </div>
+        </div>
+      </div>
+      <p class="hist3d-caption" id="hist3dCaption"></p>
+      <div class="hist3d-readout" id="hist3dReadout" aria-live="polite">
+        <span id="hist3dDate"></span>
+        <span id="hist3dPhase" hidden></span>
+        <span id="hist3dValue"></span>
+      </div>
+      <div class="hist-playbar">
+        <div class="hist-play-btns" role="group" aria-label="Historical 3D playback">
+          <button type="button" id="hist3dPrev" title="Previous day" aria-label="Previous day" disabled>&lt;</button>
+          <button type="button" id="hist3dPlay" title="Play historical days" aria-label="Play historical 3D" aria-pressed="false" disabled>▶</button>
+          <button type="button" id="hist3dNext" title="Next day" aria-label="Next day" disabled>&gt;</button>
+          <button type="button" id="hist3dSpeed" title="Playback speed" aria-label="Playback speed">1×</button>
+        </div>
+        <div class="hist-scrub-wrap">
+          <input id="hist3dScrub" type="range" min="0" max="1" step="1" value="0" aria-label="Historical 3D day scrubber" disabled>
+        </div>
+      </div>
+      <p class="hist3d-src" id="hist3dSrc">Source: <a href="https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html">NOAA PSL NCEP/NCAR Reanalysis 1</a> daily means. Values are quantized real grid samples, not a forecast.</p>
+    </section>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Polar Vortex Explorer v1.10.0 index.html from data/ + v1.8.7 template."""
+"""Build Polar Vortex Explorer v1.11.0 index.html from data/ + v1.8.7 template."""
 from __future__ import annotations
 
 import base64
@@ -55,7 +55,7 @@ def replace_pv_maps(html: str, b64: str) -> str:
 
 
 def merge_pv_data(pv: dict, gfs: dict, v14: dict, manifest: dict) -> dict:
-    pv["title"] = "Polar Vortex Forecast Explorer — v1.10.0"
+    pv["title"] = "Polar Vortex Forecast Explorer — v1.11.0"
     for k in ("cycle", "series", "kpis", "fetched_at_ct", "fetched_at_utc", "source"):
         if k in gfs:
             pv[k] = gfs[k]
@@ -102,14 +102,11 @@ def cycle_stamps_from_manifest(manifest: dict, gfs_wind: dict) -> dict:
 
 
 def apply_version_strings(html: str) -> str:
-    html = html.replace("Polar Vortex Explorer v1.8.7", "Polar Vortex Explorer v1.10.0")
-    html = html.replace("Polar Vortex Explorer · v1.8.7", "Polar Vortex Explorer · v1.10.0")
-    html = html.replace("/* Polar Vortex Explorer v1.8.7 globe", "/* Polar Vortex Explorer v1.10.0 globe")
-    html = html.replace('ver: "1.8.7"', 'ver: "1.10.0"')
-    html = html.replace("Polar Vortex Explorer v1.9.0", "Polar Vortex Explorer v1.10.0")
-    html = html.replace("Polar Vortex Explorer · v1.9.0", "Polar Vortex Explorer · v1.10.0")
-    html = html.replace("/* Polar Vortex Explorer v1.9.0 globe", "/* Polar Vortex Explorer v1.10.0 globe")
-    html = html.replace('ver: "1.9.0"', 'ver: "1.10.0"')
+    for old in ("1.8.7", "1.9.0", "1.10.0"):
+        html = html.replace(f"Polar Vortex Explorer v{old}", "Polar Vortex Explorer v1.11.0")
+        html = html.replace(f"Polar Vortex Explorer · v{old}", "Polar Vortex Explorer · v1.11.0")
+        html = html.replace(f"/* Polar Vortex Explorer v{old} globe", "/* Polar Vortex Explorer v1.11.0 globe")
+        html = html.replace(f'ver: "{old}"', 'ver: "1.11.0"')
     return html
 
 
@@ -456,7 +453,17 @@ def main() -> None:
     for bad in ("Nov 30 00Z", "Nov 20–30", "The four Nov 30"):
         if bad in visible:
             print(f"WARN: stale marker {bad!r} still in visible HTML")
-    print(f"Build v1.10.0 OK (accuracy={accuracy_status})")
+    hist3d = ROOT / "data" / "historical-3d"
+    if hist3d.is_dir():
+        dest = DIST / "data" / "historical-3d"
+        dest.mkdir(parents=True, exist_ok=True)
+        for src in hist3d.iterdir():
+            if src.is_file():
+                (dest / src.name).write_bytes(src.read_bytes())
+        print(f"Copied historical 3D bundles to {dest}")
+    else:
+        print("WARN: data/historical-3d missing; historical globe bundles were not copied")
+    print(f"Build v1.11.0 OK (accuracy={accuracy_status})")
 
 
 if __name__ == "__main__":

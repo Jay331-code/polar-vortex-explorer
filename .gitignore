@@ -3,7 +3,9 @@ node_modules/
 *.log
 .vercel
 .netlify
-data/
+data/*
+!data/historical-3d/
+!data/historical-3d/**
 dist/
 __pycache__/
 *.pyc

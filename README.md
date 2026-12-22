@@ -1,4 +1,4 @@
-# Polar Vortex Explorer v1.10.0
+# Polar Vortex Explorer v1.11.0
 
 Standalone **Polar Vortex Explorer** with a twice-daily **GitHub Actions** data refresh (NOAA GFS/GEFS + ECMWF IFS/AIFS open data) and **GitHub Pages** deploy from `dist/` (no huge HTML commits on `main`).
 
@@ -12,6 +12,8 @@ Standalone **Polar Vortex Explorer** with a twice-daily **GitHub Actions** data 
 | `scripts/fetch_*.py` | Per-dataset NOAA/ECMWF byte-range fetchers |
 | `scripts/fetch_historical_r1.py` | One-time 1958–2025 R1 60°N 10 hPa u-wind series |
 | `sources/historical_60n_10hpa_1958-2025.json` | Static historical zonal-mean u (u-only) |
+| `scripts/build_historical_3d.py` | One-time real R1 grids for eight historical 3D events |
+| `data/historical-3d/` | Lazy-loaded event bundles and `manifest.json` |
 | `scripts/requirements.txt` | Python deps (`eccodes`, `numpy`, `requests`) |
 | `.github/workflows/refresh-data.yml` | Cron refresh + Pages deploy |
 
@@ -29,6 +31,12 @@ python3 scripts/build_v190.py
 python3 -m http.server 8080
 # open http://localhost:8080/dist/
 ```
+
+## v1.11.0 behavior
+
+- **Historical 3D playback** inside Historical Mode: eight curated Reanalysis 1 events (10 hPa height and temperature, 850 hPa cold air).
+- Event bundles live in `data/historical-3d/` and download only after you select an event. Build them once with `python3 scripts/build_historical_3d.py`.
+- Play, pause, 1×/2×/4×, and the date scrubber stay on the same day as the 1958–2025 wind chart. Live forecast mode is unchanged.
 
 ## v1.10.0 behavior
 

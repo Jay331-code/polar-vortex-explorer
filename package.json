@@ -1,8 +1,8 @@
 {
   "name": "polar-vortex-explorer",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "private": true,
-  "description": "Polar Vortex Explorer v1.10.0 — Historical Polar Vortex Chart Mode + GitHub Actions data refresh",
+  "description": "Polar Vortex Explorer v1.11.0 — Historical 3D polar vortex playback + GitHub Actions data refresh",
   "scripts": {
     "start": "python3 -m http.server 8080",
     "serve": "npx --yes serve -l 8080",
