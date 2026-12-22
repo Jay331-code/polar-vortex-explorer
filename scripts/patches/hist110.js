@@ -375,8 +375,41 @@
     });
   }
 
-  function setDate(s, keepSsw) {
-    state.date = clampDate(s);
+  var listeners = [];
+  function snapshot() {
+    return {
+      mode: state.mode,
+      date: state.date,
+      from: state.from,
+      to: state.to,
+      season: state.season,
+      preset: state.preset,
+      playing: state.playing,
+      speed: state.speed,
+      ssw: state.ssw
+    };
+  }
+  function emit(source) {
+    var snap = snapshot();
+    snap.source = source || "chart";
+    listeners.forEach(function (fn) {
+      try { fn(snap); } catch (e) {}
+    });
+  }
+  function setDate(s, keepSsw, source) {
+    var next = clampDate(s);
+    if ((next < state.from || next > state.to) && source === "hist3d") {
+      state.preset = "custom";
+      if (next < state.from) state.from = next;
+      if (next > state.to) state.to = next;
+      state.date = next;
+      state.season = seasonForDate(state.date);
+      state.ssw = null;
+      refreshAll();
+      emit(source);
+      return;
+    }
+    state.date = next;
     if (state.date < state.from) state.date = state.from;
     if (state.date > state.to) state.date = state.to;
     if (!keepSsw) {
@@ -387,6 +420,7 @@
     updateReadout();
     if (chart) chart.update("none");
     save();
+    emit(source);
   }
 
   function refreshAll() {
@@ -413,12 +447,14 @@
       if (live) try { live.resize(); } catch (e) {}
     }
     save();
+    emit();
   }
 
   function stopPlay() {
     state.playing = false;
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
     syncInputs();
+    emit();
   }
   function step(dir) {
     var next = addDays(state.date, dir);
@@ -434,6 +470,7 @@
       if (state.date >= state.to) { stopPlay(); return; }
       step(1);
     }, Math.round(120 / state.speed));
+    emit();
   }
 
   function pointerToDate(ev) {
@@ -473,6 +510,36 @@
     setMode("hist");
     setDate(ev.date, true);
   }
+
+  function showRange(from, to, date, source) {
+    stopPlay();
+    state.mode = "hist";
+    state.preset = "custom";
+    state.from = clampDate(from);
+    state.to = clampDate(to);
+    if (state.from > state.to) { var swap = state.from; state.from = state.to; state.to = swap; }
+    state.date = clampDate(date || state.from);
+    if (state.date < state.from) state.date = state.from;
+    if (state.date > state.to) state.date = state.to;
+    state.ssw = null;
+    state.season = seasonForDate(state.date);
+    setMode("hist");
+    setDate(state.date, true, source || "hist3d");
+  }
+
+  window.PVHist = {
+    get: snapshot,
+    setDate: function (s, source) { setDate(s, false, source || "hist3d"); },
+    showRange: showRange,
+    pause: function () { stopPlay(); },
+    subscribe: function (fn) {
+      listeners.push(fn);
+      return function () {
+        var i = listeners.indexOf(fn);
+        if (i >= 0) listeners.splice(i, 1);
+      };
+    }
+  };
 
   function bind() {
     fillSeasons();

@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>Polar Vortex Explorer v1.10.0</title>
+<title>Polar Vortex Explorer v1.11.0</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2308090A' stroke='%235ec8e8' stroke-width='2'/%3E%3C/svg%3E">
 <!-- Chart.js 4.4.7 (MIT) inlined in v1.5 so the page works fully offline -->
 <script>/**
  * Skipped minification because the original files appears to be already minified.
@@ -1029,6 +1030,61 @@ html[data-theme="light"] .hist-custom input[type="date"] { color-scheme: light; 
 }
 html[data-theme="light"] .hist-readout { background: rgba(255,255,255,0.86); }
 
+/* v1.11.0 Historical 3D polar vortex playback */
+#hist3dCard { margin-top: 32px; min-width: 0; overflow-x: hidden; }
+#hist3dCard[hidden] { display: none !important; }
+.hist3d-head h2 { margin: 0 0 8px; }
+.hist3d-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; min-width: 0; }
+#hist3dEvent {
+  font: 500 13px/1.3 var(--mono); color: var(--text); background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 10px; min-height: 40px; max-width: 100%; flex: 1 1 220px;
+}
+.hist3d-fields { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.hist3d-layout { display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 16px; align-items: center; min-width: 0; }
+.hist3d-stage { position: relative; width: min(560px, 100%); margin: 0 auto; aspect-ratio: 1; }
+#hist3dCanvas {
+  width: 100%; height: 100%; display: block; border-radius: 50%; touch-action: none; cursor: grab;
+  background: radial-gradient(circle at 50% 50%, rgba(94,200,232,0.08), transparent 62%);
+}
+#hist3dCanvas.is-dragging { cursor: grabbing; }
+.hist3d-banner {
+  position: absolute; left: 8%; right: 8%; bottom: 10%; z-index: 2; text-align: center;
+  font: 600 13px/1.35 var(--mono); color: var(--text); background: var(--tag-bg);
+  border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.hist3d-scale { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; height: 100%; }
+.hist3d-scale-title { font: 600 11px/1.3 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.hist3d-scale-body { display: flex; gap: 6px; align-items: stretch; flex: 1; min-height: 180px; }
+#hist3dScaleCanvas { width: 16px; height: 100%; border-radius: 6px; display: block; flex: none; }
+.hist3d-ticks { display: flex; flex-direction: column; justify-content: space-between; font: 500 11px/1 var(--mono); color: var(--muted); min-width: 0; }
+.hist3d-caption, .hist3d-src { color: var(--body); font-size: 13px; margin: 10px 0 0; }
+.hist3d-src a { color: var(--text); }
+.hist3d-readout {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0 0; padding: 10px 12px;
+  background: var(--tag-bg); border: 1px solid var(--border); border-radius: 12px; min-width: 0;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.hist3d-readout #hist3dDate { color: var(--text); font-size: 14px; }
+.hist3d-readout #hist3dPhase {
+  font: 700 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: #38BDF8;
+  border: 1px solid rgba(56,189,248,0.45); border-radius: 999px; padding: 5px 8px;
+}
+.hist3d-readout #hist3dValue { font: 700 16px/1.2 var(--mono); color: var(--text); }
+#hist3dCard .hist-play-btns #hist3dPlay[aria-pressed="true"] { color: #38BDF8; border-color: #38BDF8; background: rgba(56,189,248,0.14); }
+#hist3dCard .hist-play-btns #hist3dSpeed { border-radius: 999px; min-width: 44px; }
+@media (max-width: 800px) {
+  .hist3d-layout { grid-template-columns: minmax(0, 1fr); }
+  .hist3d-scale { height: auto; }
+  .hist3d-scale-body { min-height: 0; flex-direction: column; }
+  #hist3dScaleCanvas { width: 100%; height: 14px; }
+  .hist3d-ticks { flex-direction: row; width: 100%; }
+  .hist3d-stage { width: min(440px, 100%); }
+}
+@media (max-width: 1399px), (pointer: coarse) {
+  #hist3dEvent, .hist3d-fields .hist-pill, #hist3dCard .hist-play-btns button { min-height: 44px; }
+}
+html[data-theme="light"] .hist3d-readout, html[data-theme="light"] .hist3d-banner { background: rgba(255,255,255,0.86); }
 </style>
 </head>
 <body>
@@ -1036,7 +1092,7 @@ html[data-theme="light"] .hist-readout { background: rgba(255,255,255,0.86); }
     
 
     <header class="hero" id="hero">
-      <div class="hero-top"><div class="kicker">Polar Vortex Explorer · v1.10.0</div>
+      <div class="hero-top"><div class="kicker">Polar Vortex Explorer · v1.11.0</div>
         <div class="hero-toggles"><div class="unit-toggle" role="group" aria-label="Wind units"><button type="button" id="btnUnitMph" aria-pressed="true">MPH</button><button type="button" id="btnUnitMs" aria-pressed="false">M/S</button></div>
         <button type="button" class="theme-toggle" id="btnTheme" aria-pressed="false">Light</button></div></div>
       <h1>Polar Vortex Explorer</h1>
@@ -1210,6 +1266,55 @@ html[data-theme="light"] .hist-readout { background: rgba(255,255,255,0.86); }
           </div>
         </div>
       </div>
+    </section>
+
+                    <section class="card panel" id="hist3dCard" hidden>
+      <div class="hist3d-head">
+        <h2>Historical vortex globe <span class="win-tag">On demand</span></h2>
+      </div>
+      <p class="desc one">Daily 10 hPa height and temperature, and 850 hPa cold air, from NOAA/NCEP–NCAR Reanalysis 1. Nothing downloads until you pick an event. Drag to spin. The teal ring is 60°N, the same latitude as the wind chart.</p>
+      <div class="hist3d-row">
+        <label class="hist-season-lbl" for="hist3dEvent">Event</label>
+        <select id="hist3dEvent" aria-label="Historical 3D event">
+          <option value="">Choose an event</option>
+        </select>
+      </div>
+      <div class="hist3d-fields" role="group" aria-label="Globe field">
+        <button type="button" class="hist-pill" id="hist3dField-t10" aria-pressed="true">10 hPa temperature</button>
+        <button type="button" class="hist-pill" id="hist3dField-hgt10" aria-pressed="false">10 hPa height</button>
+        <button type="button" class="hist-pill" id="hist3dField-t850" aria-pressed="false">850 hPa cold air</button>
+      </div>
+      <div class="hist3d-layout">
+        <div class="hist3d-stage" id="hist3dStage">
+          <canvas id="hist3dCanvas" width="640" height="640" aria-label="Historical polar vortex globe"></canvas>
+          <div class="hist3d-banner" id="hist3dBanner">Choose an event to load the globe.</div>
+        </div>
+        <div class="hist3d-scale" id="hist3dScale">
+          <div class="hist3d-scale-title" id="hist3dScaleTitle">Temperature</div>
+          <div class="hist3d-scale-body">
+            <canvas id="hist3dScaleCanvas" width="16" height="280" aria-hidden="true"></canvas>
+            <div class="hist3d-ticks" id="hist3dTicks"></div>
+          </div>
+        </div>
+      </div>
+      <p class="hist3d-caption" id="hist3dCaption"></p>
+      <div class="hist3d-readout" id="hist3dReadout" aria-live="polite">
+        <span id="hist3dDate"></span>
+        <span id="hist3dPhase" hidden></span>
+        <span id="hist3dValue"></span>
+      </div>
+      <div class="hist-playbar">
+        <div class="hist-play-btns" role="group" aria-label="Historical 3D playback">
+          <button type="button" id="hist3dPrev" title="Previous day" aria-label="Previous day" disabled>&lt;</button>
+          <button type="button" id="hist3dPlay" title="Play historical days" aria-label="Play historical 3D" aria-pressed="false" disabled>▶</button>
+          <button type="button" id="hist3dNext" title="Next day" aria-label="Next day" disabled>&gt;</button>
+          <button type="button" id="hist3dSpeed" title="Playback speed" aria-label="Playback speed">1×</button>
+        </div>
+        <div class="hist-scrub-wrap">
+          <input id="hist3dScrub" type="range" min="0" max="1" step="1" value="0" aria-label="Historical 3D day scrubber" disabled>
+        </div>
+      </div>
+      <p class="hist3d-src" id="hist3dSrc">Source: <a href="https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html">NOAA PSL NCEP/NCAR Reanalysis 1</a> daily means. Values are quantized real grid samples, not a forecast.</p>
     </section>
 
     <section class="card panel" id="vortexGraphsExtra">
@@ -11170,8 +11275,41 @@ if (window.PVPage) PVPage.initChrome();
     });
   }
 
-  function setDate(s, keepSsw) {
-    state.date = clampDate(s);
+  var listeners = [];
+  function snapshot() {
+    return {
+      mode: state.mode,
+      date: state.date,
+      from: state.from,
+      to: state.to,
+      season: state.season,
+      preset: state.preset,
+      playing: state.playing,
+      speed: state.speed,
+      ssw: state.ssw
+    };
+  }
+  function emit(source) {
+    var snap = snapshot();
+    snap.source = source || "chart";
+    listeners.forEach(function (fn) {
+      try { fn(snap); } catch (e) {}
+    });
+  }
+  function setDate(s, keepSsw, source) {
+    var next = clampDate(s);
+    if ((next < state.from || next > state.to) && source === "hist3d") {
+      state.preset = "custom";
+      if (next < state.from) state.from = next;
+      if (next > state.to) state.to = next;
+      state.date = next;
+      state.season = seasonForDate(state.date);
+      state.ssw = null;
+      refreshAll();
+      emit(source);
+      return;
+    }
+    state.date = next;
     if (state.date < state.from) state.date = state.from;
     if (state.date > state.to) state.date = state.to;
     if (!keepSsw) {
@@ -11182,6 +11320,7 @@ if (window.PVPage) PVPage.initChrome();
     updateReadout();
     if (chart) chart.update("none");
     save();
+    emit(source);
   }
 
   function refreshAll() {
@@ -11208,12 +11347,14 @@ if (window.PVPage) PVPage.initChrome();
       if (live) try { live.resize(); } catch (e) {}
     }
     save();
+    emit();
   }
 
   function stopPlay() {
     state.playing = false;
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
     syncInputs();
+    emit();
   }
   function step(dir) {
     var next = addDays(state.date, dir);
@@ -11229,6 +11370,7 @@ if (window.PVPage) PVPage.initChrome();
       if (state.date >= state.to) { stopPlay(); return; }
       step(1);
     }, Math.round(120 / state.speed));
+    emit();
   }
 
   function pointerToDate(ev) {
@@ -11268,6 +11410,36 @@ if (window.PVPage) PVPage.initChrome();
     setMode("hist");
     setDate(ev.date, true);
   }
+
+  function showRange(from, to, date, source) {
+    stopPlay();
+    state.mode = "hist";
+    state.preset = "custom";
+    state.from = clampDate(from);
+    state.to = clampDate(to);
+    if (state.from > state.to) { var swap = state.from; state.from = state.to; state.to = swap; }
+    state.date = clampDate(date || state.from);
+    if (state.date < state.from) state.date = state.from;
+    if (state.date > state.to) state.date = state.to;
+    state.ssw = null;
+    state.season = seasonForDate(state.date);
+    setMode("hist");
+    setDate(state.date, true, source || "hist3d");
+  }
+
+  window.PVHist = {
+    get: snapshot,
+    setDate: function (s, source) { setDate(s, false, source || "hist3d"); },
+    showRange: showRange,
+    pause: function () { stopPlay(); },
+    subscribe: function (fn) {
+      listeners.push(fn);
+      return function () {
+        var i = listeners.indexOf(fn);
+        if (i >= 0) listeners.splice(i, 1);
+      };
+    }
+  };
 
   function bind() {
     fillSeasons();
@@ -11343,5 +11515,828 @@ if (window.PVPage) PVPage.initChrome();
 })();
 
 </script>
+<script id="pv-hist3d-catalog" type="application/json">{"version":"1.11.0","generated_for":"Polar Vortex Explorer historical 3D playback","source":{"dataset":"NCEP/NCAR Reanalysis 1","provider":"NOAA Physical Sciences Laboratory","access":"OPeNDAP THREDDS daily averages","page":"https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html","base":"https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis.dailyavgs/pressure/","variables":"hgt at 10 hPa, air at 10 hPa, air at 850 hPa","note":"Event bundles are real reanalysis samples. The page fetches a bundle only after that event is selected."},"events":[{"id":"uri-2021","file":"uri-2021.json","title":"Jan 2021 SSW and Winter Storm Uri","short":"Jan 2021 Uri","summary":"Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 5 January 2021 and reached its easterly peak on 15 January, ahead of the cold pattern that became Winter Storm Uri.","start":"2020-12-28","end":"2021-02-10","peak":"2021-01-15","n_days":45,"phases":[{"start":"2020-12-28","end":"2021-01-04","label":"Pre-warming"},{"start":"2021-01-05","end":"2021-01-19","label":"SSW onset and reversal"},{"start":"2021-01-20","end":"2021-02-10","label":"Downstream cold"}],"bytes":873374},{"id":"ssw-2019","file":"ssw-2019.json","title":"Jan 2019 SSW and Midwest Freeze","short":"Jan 2019","summary":"Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 2 January 2019, peaked easterly on 10 January, and the Midwest freeze followed in late January.","start":"2018-12-22","end":"2019-02-04","peak":"2019-01-10","n_days":45,"phases":[{"start":"2018-12-22","end":"2019-01-01","label":"Pre-warming"},{"start":"2019-01-02","end":"2019-01-16","label":"SSW reversal"},{"start":"2019-01-17","end":"2019-02-04","label":"Midwest cold"}],"bytes":842099},{"id":"beast-2018","file":"beast-2018.json","title":"Feb 2018 Beast from the East Split","short":"Feb 2018 split","summary":"Vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 12 February 2018 and reached \u221223 m/s on 14 February. The Beast from the East followed in late February and early March.","start":"2018-01-28","end":"2018-03-13","peak":"2018-02-14","n_days":45,"phases":[{"start":"2018-01-28","end":"2018-02-11","label":"Pre-warming"},{"start":"2018-02-12","end":"2018-02-22","label":"Vortex split"},{"start":"2018-02-23","end":"2018-03-13","label":"Beast from the East"}],"bytes":809960},{"id":"pv-2014","file":"pv-2014.json","title":"Jan 2014 Polar Vortex Outbreak","short":"Jan 2014","summary":"Displaced polar vortex and the early-January 2014 North American cold outbreak. The 10 hPa 60\u00b0N zonal wind stayed westerly in this window; the cold came from the vortex shifting off the pole, which the height and temperature fields show.","start":"2013-12-20","end":"2014-02-02","peak":"2014-01-07","n_days":45,"phases":[{"start":"2013-12-20","end":"2014-01-02","label":"Pre-outbreak"},{"start":"2014-01-03","end":"2014-01-12","label":"Vortex displacement"},{"start":"2014-01-13","end":"2014-02-02","label":"Aftermath"}],"bytes":873353},{"id":"ssw-2009","file":"ssw-2009.json","title":"Jan 2009 Record SSW Split","short":"Jan 2009 split","summary":"Record vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 24 January 2009 and reached \u221229 m/s on 29 January.","start":"2009-01-08","end":"2009-02-21","peak":"2009-01-29","n_days":45,"phases":[{"start":"2009-01-08","end":"2009-01-23","label":"Pre-warming"},{"start":"2009-01-24","end":"2009-02-08","label":"Record split"},{"start":"2009-02-09","end":"2009-02-21","label":"Downstream"}],"bytes":804745},{"id":"arctic-1985","file":"arctic-1985.json","title":"Jan 1985 Arctic Outbreak","short":"Jan 1985","summary":"January 1985 Arctic outbreak over North America. A brief 10 hPa 60\u00b0N reversal occurred on 2\u20136 January; the severe surface cold followed around 20 January.","start":"1984-12-28","end":"1985-02-10","peak":"1985-01-20","n_days":45,"phases":[{"start":"1984-12-28","end":"1985-01-01","label":"Pre-event"},{"start":"1985-01-02","end":"1985-01-06","label":"Brief reversal"},{"start":"1985-01-07","end":"1985-01-25","label":"Arctic outbreak"},{"start":"1985-01-26","end":"1985-02-10","label":"Recovery"}],"bytes":897810},{"id":"arctic-1989","file":"arctic-1989.json","title":"Feb 1989 Arctic Outbreak","short":"Feb 1989","summary":"February 1989 Arctic outbreak, then a 10 hPa 60\u00b0N wind reversal on 22 February that peaked easterly on 25 February.","start":"1989-01-18","end":"1989-03-03","peak":"1989-02-25","n_days":45,"phases":[{"start":"1989-01-18","end":"1989-02-04","label":"Cold outbreak"},{"start":"1989-02-05","end":"1989-02-21","label":"Pre-warming"},{"start":"1989-02-22","end":"1989-03-03","label":"SSW reversal"}],"bytes":820854},{"id":"ssw-2006","file":"ssw-2006.json","title":"Jan 2006 Major SSW","short":"Jan 2006","summary":"Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 21 January 2006 and reached \u221222 m/s on 26 January.","start":"2006-01-01","end":"2006-02-14","peak":"2006-01-26","n_days":45,"phases":[{"start":"2006-01-01","end":"2006-01-20","label":"Pre-warming"},{"start":"2006-01-21","end":"2006-02-07","label":"Major SSW"},{"start":"2006-02-08","end":"2006-02-14","label":"Downstream"}],"bytes":839102}]}</script>
+<script>
+// v1.11.0 — on-demand 3D playback of real Reanalysis 1 polar-vortex events.
+// Bundles live in data/historical-3d/ and are fetched only after an event is chosen.
+(function () {
+  var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var TMP_STOPS = [
+    { t: 0.00, c: [16, 8, 56] }, { t: 0.12, c: [38, 30, 150] }, { t: 0.24, c: [30, 84, 210] },
+    { t: 0.34, c: [22, 140, 235] }, { t: 0.42, c: [20, 190, 220] }, { t: 0.49, c: [40, 200, 160] },
+    { t: 0.56, c: [110, 205, 90] }, { t: 0.63, c: [200, 215, 60] }, { t: 0.70, c: [250, 200, 60] },
+    { t: 0.77, c: [248, 150, 50] }, { t: 0.85, c: [230, 90, 50] }, { t: 0.93, c: [200, 40, 60] },
+    { t: 1.00, c: [140, 20, 70] }
+  ];
+  var DIVERGE_STOPS = [
+    { t: 0.00, c: [20, 70, 180] }, { t: 0.25, c: [80, 150, 220] }, { t: 0.50, c: [18, 20, 28] },
+    { t: 0.75, c: [210, 110, 70] }, { t: 1.00, c: [180, 28, 36] }
+  ];
+  var TW = 1024, TH = 512;
+  var card = document.getElementById("hist3dCard");
+  var canvas = document.getElementById("hist3dCanvas");
+  if (!card || !canvas) return;
+
+  function $(id) { return document.getElementById(id); }
+  function us() { return !window.PVU || !!PVU.mph; }
+  function reduced() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function pretty(iso) {
+    var p = String(iso || "").split("-");
+    if (p.length < 3) return "";
+    var dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    return DAYS[dt.getUTCDay()] + " " + MON[dt.getUTCMonth()] + " " + dt.getUTCDate() + ", " + dt.getUTCFullYear();
+  }
+  function lerpColor(stops, t) {
+    t = clamp(t, 0, 1);
+    var a = stops[0], b = stops[stops.length - 1], i, u;
+    for (i = 0; i < stops.length - 1; i++) {
+      if (t >= stops[i].t && t <= stops[i + 1].t) { a = stops[i]; b = stops[i + 1]; break; }
+    }
+    u = (t - a.t) / ((b.t - a.t) || 1);
+    return [
+      Math.round(a.c[0] + (b.c[0] - a.c[0]) * u),
+      Math.round(a.c[1] + (b.c[1] - a.c[1]) * u),
+      Math.round(a.c[2] + (b.c[2] - a.c[2]) * u)
+    ];
+  }
+  function fmtTempC(c) {
+    if (!isFinite(c)) return "—";
+    return us() ? (c * 1.8 + 32).toFixed(1) + " °F" : c.toFixed(1) + " °C";
+  }
+  function fmtDeltaC(c) {
+    if (!isFinite(c)) return "—";
+    var v = us() ? c * 1.8 : c, n = Math.abs(v).toFixed(1);
+    return (Math.abs(v) < 0.05 ? "" : v < 0 ? "−" : "+") + n + " " + (us() ? "°F" : "°C");
+  }
+  function fmtH(m) {
+    if (!isFinite(m)) return "—";
+    return us() ? (m / 1609.344).toFixed(2) + " mi" : (m / 1000).toFixed(2) + " km";
+  }
+
+  var catalog = [];
+  try {
+    var node = $("pv-hist3d-catalog");
+    catalog = node ? (JSON.parse(node.textContent).events || []) : [];
+  } catch (e) { catalog = []; }
+  var byId = {};
+  catalog.forEach(function (ev) { byId[ev.id] = ev; });
+
+  var field = "t10";
+  var speed = 1;
+  var playing = false;
+  var playTimer = null;
+  var loaded = null;
+  var frame = 0;
+  var inRange = false;
+  var shownDate = "";
+  var zoom = 1;
+  var viewLat = 62;
+  var viewLon = -40;
+  var cache = {};
+  var inflight = {};
+  var texKey = "";
+  var drag = null;
+  var horiz = false;
+
+  var tex = document.createElement("canvas");
+  tex.width = TW;
+  tex.height = TH;
+  var texCtx = tex.getContext("2d", { willReadFrequently: true });
+
+  var gl = null;
+  var program = null;
+  var bufPos = null;
+  var bufUv = null;
+  var bufIdx = null;
+  var nIdx = 0;
+  var texId = null;
+  var uni = {};
+  var mode2d = false;
+
+  function basis(latDeg, lonDeg) {
+    var lat = latDeg * Math.PI / 180, lon = lonDeg * Math.PI / 180;
+    var d = [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
+    var up = [-Math.sin(lat) * Math.sin(lon), Math.cos(lat), -Math.sin(lat) * Math.cos(lon)];
+    var right = [
+      up[1] * d[2] - up[2] * d[1],
+      up[2] * d[0] - up[0] * d[2],
+      up[0] * d[1] - up[1] * d[0]
+    ];
+    return { right: right, up: up, d: d };
+  }
+
+  function shader(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) || "shader");
+    return sh;
+  }
+
+  function initGL() {
+    gl = canvas.getContext("webgl", { alpha: true, antialias: true, preserveDrawingBuffer: true });
+    if (!gl) throw new Error("no webgl");
+    var vs = shader(gl.VERTEX_SHADER, [
+      "attribute vec3 aPos;",
+      "attribute vec2 aUv;",
+      "uniform mat3 uRot;",
+      "uniform float uZoom;",
+      "varying vec2 vUv;",
+      "varying vec3 vView;",
+      "void main() {",
+      "  vec3 p = uRot * aPos;",
+      "  vView = p;",
+      "  vUv = aUv;",
+      "  gl_Position = vec4(p.xy * uZoom, p.z * 0.2, 1.0);",
+      "}"
+    ].join("\n"));
+    var fs = shader(gl.FRAGMENT_SHADER, [
+      "precision mediump float;",
+      "varying vec2 vUv;",
+      "varying vec3 vView;",
+      "uniform sampler2D uTex;",
+      "void main() {",
+      "  vec3 col = texture2D(uTex, vUv).rgb;",
+      "  if (vView.z < 0.0) discard;",
+      "  vec3 n = normalize(vView);",
+      "  float shade = 0.84 + 0.16 * max(dot(n, normalize(vec3(-0.35, 0.5, 0.8))), 0.0);",
+      "  float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0);",
+      "  gl_FragColor = vec4(col * shade + vec3(0.37, 0.78, 0.91) * rim * 0.20, 1.0);",
+      "}"
+    ].join("\n"));
+    program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.bindAttribLocation(program, 0, "aPos");
+    gl.bindAttribLocation(program, 1, "aUv");
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "link");
+    uni.rot = gl.getUniformLocation(program, "uRot");
+    uni.zoom = gl.getUniformLocation(program, "uZoom");
+    uni.tex = gl.getUniformLocation(program, "uTex");
+    var stacks = 64, slices = 128;
+    var pos = [], uv = [], idx = [], i, j, lat, lon, phi, lam;
+    for (i = 0; i <= stacks; i++) {
+      lat = 90 - (i / stacks) * 180;
+      phi = lat * Math.PI / 180;
+      for (j = 0; j <= slices; j++) {
+        lon = (j / slices) * 360;
+        lam = lon * Math.PI / 180;
+        pos.push(Math.cos(phi) * Math.sin(lam), Math.sin(phi), Math.cos(phi) * Math.cos(lam));
+        uv.push(j / slices, 1 - i / stacks);
+      }
+    }
+    for (i = 0; i < stacks; i++) {
+      for (j = 0; j < slices; j++) {
+        var a = i * (slices + 1) + j;
+        idx.push(a, a + slices + 1, a + 1, a + 1, a + slices + 1, a + slices + 2);
+      }
+    }
+    bufPos = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    bufUv = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+    bufIdx = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufIdx);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    nIdx = idx.length;
+    texId = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texId);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  try { initGL(); }
+  catch (e) { mode2d = true; gl = null; }
+
+  function banner(text) {
+    var el = $("hist3dBanner");
+    if (!el) return;
+    if (!text) { el.hidden = true; el.textContent = ""; return; }
+    el.hidden = false;
+    el.textContent = text;
+  }
+
+  function scaleSpec() {
+    var enc = loaded && loaded.fields;
+    if (field === "hgt10" && enc && enc.hgt10) {
+      return { min: enc.hgt10.p01, max: enc.hgt10.p99, stops: TMP_STOPS, kind: "hgt", title: "Height" };
+    }
+    if (field === "t850") {
+      return { min: -20, max: 20, stops: DIVERGE_STOPS, kind: "anom", title: "Cold air" };
+    }
+    return { min: -90, max: -20, stops: TMP_STOPS, kind: "temp", title: "Temperature" };
+  }
+
+  function displaySample(kelvinOrMeters) {
+    var spec = scaleSpec();
+    var v = kelvinOrMeters;
+    if (spec.kind === "temp") v = kelvinOrMeters - 273.15;
+    var t = (v - spec.min) / ((spec.max - spec.min) || 1);
+    return lerpColor(spec.stops, t);
+  }
+
+  function sampleGrid(arr, lat, lon) {
+    var nlat = loaded.grid.nlat, nlon = loaded.grid.nlon;
+    lon = ((lon % 360) + 360) % 360;
+    var fy = (loaded.grid.lat0 - lat) / Math.abs(loaded.grid.dlat);
+    var fx = lon / loaded.grid.dlon;
+    var y0 = clamp(Math.floor(fy), 0, nlat - 1);
+    var y1 = clamp(y0 + 1, 0, nlat - 1);
+    var x0 = ((Math.floor(fx) % nlon) + nlon) % nlon;
+    var x1 = (x0 + 1) % nlon;
+    var ty = clamp(fy - Math.floor(fy), 0, 1), tx = fx - Math.floor(fx);
+    return arr[y0 * nlon + x0] * (1 - tx) * (1 - ty) + arr[y0 * nlon + x1] * tx * (1 - ty) +
+      arr[y1 * nlon + x0] * (1 - tx) * ty + arr[y1 * nlon + x1] * tx * ty;
+  }
+
+  function fieldArray() {
+    if (!loaded || !inRange) return null;
+    var fr = loaded.frames[frame];
+    if (!fr) return null;
+    if (field === "t850") {
+      if (!fr.t850a) fr.t850a = zonalAnom(fr.t850);
+      return fr.t850a;
+    }
+    return fr[field];
+  }
+
+  function zonalAnom(arr) {
+    var nlat = loaded.grid.nlat, nlon = loaded.grid.nlon, out = new Float32Array(arr.length), y, x, s;
+    for (y = 0; y < nlat; y++) {
+      s = 0;
+      for (x = 0; x < nlon; x++) s += arr[y * nlon + x];
+      s /= nlon;
+      for (x = 0; x < nlon; x++) out[y * nlon + x] = arr[y * nlon + x] - s;
+    }
+    return out;
+  }
+
+  function capMean(arr) {
+    var nlat = loaded.grid.nlat, nlon = loaded.grid.nlon, s = 0, w = 0, y, x, lat, wt, row;
+    for (y = 0; y < nlat; y++) {
+      lat = loaded.grid.lat0 + y * loaded.grid.dlat;
+      if (lat < 60) continue;
+      wt = Math.max(0.02, Math.cos(lat * Math.PI / 180));
+      row = 0;
+      for (x = 0; x < nlon; x++) row += arr[y * nlon + x];
+      s += (row / nlon) * wt;
+      w += wt;
+    }
+    return w ? s / w : NaN;
+  }
+
+  function drawCoasts() {
+    var coasts = window.__PVMAP && __PVMAP.coast;
+    if (!coasts || !coasts.length) return;
+    texCtx.save();
+    texCtx.strokeStyle = "rgba(237,239,242,0.62)";
+    texCtx.lineWidth = 1.1;
+    texCtx.beginPath();
+    for (var s = 0; s < coasts.length; s++) {
+      var line = coasts[s];
+      if (!line || line.length < 2) continue;
+      var pen = false;
+      for (var k = 0; k < line.length; k++) {
+        var pt = line[k];
+        if (!pt || pt.length < 2 || !isFinite(pt[0]) || !isFinite(pt[1])) { pen = false; continue; }
+        if (k > 0 && Math.abs(line[k - 1][0] - pt[0]) > 180) pen = false;
+        var x = (((pt[0] % 360) + 360) % 360) / 360 * TW;
+        var y = (90 - pt[1]) / 180 * TH;
+        if (!pen) { texCtx.moveTo(x, y); pen = true; }
+        else texCtx.lineTo(x, y);
+      }
+    }
+    texCtx.stroke();
+    texCtx.restore();
+  }
+
+  function drawGraticule() {
+    texCtx.save();
+    texCtx.strokeStyle = "rgba(255,255,255,0.16)";
+    texCtx.lineWidth = 1;
+    texCtx.beginPath();
+    for (var lon = 0; lon < 360; lon += 30) {
+      var x = lon / 360 * TW;
+      texCtx.moveTo(x, 0);
+      texCtx.lineTo(x, TH);
+    }
+    for (var lat = -60; lat <= 60; lat += 30) {
+      var y = (90 - lat) / 180 * TH;
+      texCtx.moveTo(0, y);
+      texCtx.lineTo(TW, y);
+    }
+    texCtx.stroke();
+    texCtx.strokeStyle = "rgba(94,200,232,0.95)";
+    texCtx.lineWidth = 2;
+    texCtx.beginPath();
+    var y60 = (90 - 60) / 180 * TH;
+    texCtx.moveTo(0, y60);
+    texCtx.lineTo(TW, y60);
+    texCtx.stroke();
+    texCtx.restore();
+  }
+
+  function paintTexture() {
+    var spec = scaleSpec();
+    var arr = fieldArray();
+    var img = texCtx.createImageData(TW, TH);
+    var data = img.data;
+    var y, x, lat, lon, v, c, o;
+    for (y = 0; y < TH; y++) {
+      lat = 90 - (y + 0.5) / TH * 180;
+      for (x = 0; x < TW; x++) {
+        lon = (x + 0.5) / TW * 360;
+        o = (y * TW + x) * 4;
+        if (!arr) {
+          var shade = 28 + Math.round(18 * Math.max(0, lat) / 90);
+          data[o] = 10; data[o + 1] = 18 + shade / 4; data[o + 2] = 36 + shade / 3; data[o + 3] = 255;
+          continue;
+        }
+        v = sampleGrid(arr, lat, lon);
+        if (spec.kind === "temp") v = v - 273.15;
+        c = lerpColor(spec.stops, (v - spec.min) / ((spec.max - spec.min) || 1));
+        data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = 255;
+      }
+    }
+    texCtx.putImageData(img, 0, 0);
+    drawGraticule();
+    try { drawCoasts(); } catch (e) {}
+    if (gl && texId) {
+      gl.bindTexture(gl.TEXTURE_2D, texId);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tex);
+    }
+  }
+
+  function renderGL() {
+    var b = basis(viewLat, viewLon);
+    var m = new Float32Array([
+      b.right[0], b.up[0], b.d[0],
+      b.right[1], b.up[1], b.d[1],
+      b.right[2], b.up[2], b.d[2]
+    ]);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(program);
+    gl.uniformMatrix3fv(uni.rot, false, m);
+    gl.uniform1f(uni.zoom, zoom);
+    gl.uniform1i(uni.tex, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texId);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufIdx);
+    gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
+  }
+
+  function render2d() {
+    var s = canvas.width, ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    var pix = texCtx.getImageData(0, 0, TW, TH).data;
+    var out = ctx.createImageData(s, s);
+    var b = basis(viewLat, viewLon);
+    var y, x, nx, ny, nz, r2, wx, wy, wz, lat, lon, u, v, tx, ty, p, o, shade;
+    for (y = 0; y < s; y++) {
+      ny = (1 - (y + 0.5) / s * 2) / zoom;
+      for (x = 0; x < s; x++) {
+        nx = ((x + 0.5) / s * 2 - 1) / zoom;
+        o = (y * s + x) * 4;
+        r2 = nx * nx + ny * ny;
+        if (r2 > 1) { out.data[o + 3] = 0; continue; }
+        nz = Math.sqrt(1 - r2);
+        wx = nx * b.right[0] + ny * b.up[0] + nz * b.d[0];
+        wy = nx * b.right[1] + ny * b.up[1] + nz * b.d[1];
+        wz = nx * b.right[2] + ny * b.up[2] + nz * b.d[2];
+        lat = Math.asin(clamp(wy, -1, 1));
+        lon = Math.atan2(wx, wz);
+        if (lon < 0) lon += Math.PI * 2;
+        u = lon / (Math.PI * 2);
+        v = 0.5 - lat / Math.PI;
+        tx = Math.min(TW - 1, Math.max(0, Math.floor(u * TW)));
+        ty = Math.min(TH - 1, Math.max(0, Math.floor(v * TH)));
+        p = (ty * TW + tx) * 4;
+        shade = 0.84 + 0.16 * nz;
+        out.data[o] = pix[p] * shade;
+        out.data[o + 1] = pix[p + 1] * shade;
+        out.data[o + 2] = pix[p + 2] * shade;
+        out.data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }
+
+  function drawScale() {
+    var spec = scaleSpec();
+    var bar = $("hist3dScaleCanvas");
+    var ticks = $("hist3dTicks");
+    var title = $("hist3dScaleTitle");
+    var scale = $("hist3dScale");
+    if (!bar || !ticks || !title) return;
+    horiz = window.matchMedia("(max-width: 800px)").matches;
+    if (scale) scale.classList.toggle("is-h", horiz);
+    title.textContent = spec.title;
+    var w = horiz ? Math.max(180, Math.floor(($("hist3dStage") || card).clientWidth || 320)) : 16;
+    var h = horiz ? 14 : 280;
+    bar.width = w;
+    bar.height = h;
+    var ctx = bar.getContext("2d");
+    var i, t, c, label, labels = [], n = 5;
+    for (i = 0; i < (horiz ? w : h); i++) {
+      t = horiz ? i / (w - 1) : 1 - i / (h - 1);
+      c = lerpColor(spec.stops, t);
+      ctx.fillStyle = "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+      if (horiz) ctx.fillRect(i, 0, 1, h);
+      else ctx.fillRect(0, i, w, 1);
+    }
+    for (i = 0; i < n; i++) {
+      t = horiz ? i / (n - 1) : 1 - i / (n - 1);
+      var val = spec.min + t * (spec.max - spec.min);
+      if (spec.kind === "temp" || spec.kind === "anom") label = spec.kind === "anom" ? fmtDeltaC(val) : fmtTempC(val);
+      else label = fmtH(val);
+      labels.push("<span>" + label + "</span>");
+    }
+    ticks.innerHTML = labels.join("");
+  }
+
+  function redraw(forceTex) {
+    var key = (loaded ? loaded.id : "empty") + "|" + field + "|" + (inRange ? frame : "x") + "|" + (us() ? "us" : "si");
+    if (forceTex || key !== texKey) {
+      texKey = key;
+      paintTexture();
+      drawScale();
+    }
+    if (gl && !mode2d) {
+      try { renderGL(); return; }
+      catch (e) { mode2d = true; }
+    }
+    render2d();
+  }
+
+  function phaseFor(iso) {
+    if (!loaded) return "";
+    var phases = loaded.phases || [];
+    for (var i = 0; i < phases.length; i++) {
+      if (iso >= phases[i].start && iso <= phases[i].end) return phases[i].label;
+    }
+    return "";
+  }
+
+  function syncChrome() {
+    var play = $("hist3dPlay");
+    var speedBtn = $("hist3dSpeed");
+    var scrub = $("hist3dScrub");
+    var dateEl = $("hist3dDate");
+    var phaseEl = $("hist3dPhase");
+    var valueEl = $("hist3dValue");
+    var cap = $("hist3dCaption");
+    ["Prev", "Next", "Play"].forEach(function (name) {
+      var b = $("hist3d" + name);
+      if (b) b.disabled = !loaded;
+    });
+    if (play) {
+      play.setAttribute("aria-pressed", playing ? "true" : "false");
+      play.textContent = playing ? "⏸" : "▶";
+      play.setAttribute("aria-label", playing ? "Pause historical 3D" : "Play historical 3D");
+    }
+    if (speedBtn) speedBtn.textContent = speed + "×";
+    ["t10", "hgt10", "t850"].forEach(function (id) {
+      var b = $("hist3dField-" + id);
+      if (b) b.setAttribute("aria-pressed", field === id ? "true" : "false");
+    });
+    if (!loaded) {
+      if (dateEl) dateEl.textContent = "No event loaded";
+      if (phaseEl) phaseEl.hidden = true;
+      if (valueEl) valueEl.textContent = "";
+      if (scrub) scrub.disabled = true;
+      if (cap) cap.textContent = "Pick a curated event. The chart cursor follows the globe, and the globe follows the chart.";
+      banner("Choose an event to load the globe.");
+      return;
+    }
+    if (scrub) {
+      scrub.disabled = false;
+      scrub.min = "0";
+      scrub.max = String(loaded.dates.length - 1);
+      scrub.value = String(frame);
+      var label = pretty(loaded.dates[frame]) + (inRange ? "" : " (outside this day)");
+      scrub.setAttribute("aria-valuetext", label);
+    }
+    var iso = inRange ? loaded.dates[frame] : shownDate;
+    var phase = inRange ? phaseFor(loaded.dates[frame]) : "";
+    if (dateEl) dateEl.textContent = pretty(iso || loaded.dates[frame]);
+    if (phaseEl) {
+      phaseEl.hidden = !phase;
+      phaseEl.textContent = phase || "";
+    }
+    var arr = fieldArray();
+    if (valueEl) {
+      if (!inRange || !arr) valueEl.textContent = "Outside this event";
+      else if (field === "t10") valueEl.textContent = "60–90°N mean " + fmtTempC(capMean(arr) - 273.15);
+      else if (field === "hgt10") valueEl.textContent = "60–90°N mean " + fmtH(capMean(arr));
+      else valueEl.textContent = "60–90°N cold air " + fmtDeltaC(capMean(arr));
+    }
+    if (cap) {
+      cap.textContent = loaded.summary || "";
+    }
+    var src = $("hist3dSrc");
+    if (src) {
+      src.innerHTML = "Source: <a href=\"https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html\">NOAA PSL NCEP/NCAR Reanalysis 1</a> daily means, " +
+        loaded.start + " to " + loaded.end + ". 10 hPa geopotential height and temperature, 850 hPa temperature. " +
+        "850 hPa cold air is that day’s temperature minus the average around the same latitude. Quantized real grid samples, not a forecast.";
+    }
+    if (!inRange) banner(pretty(shownDate) + " is outside this event.");
+    else banner("");
+  }
+
+  function applyDate(iso, fromChart) {
+    shownDate = iso || shownDate;
+    if (!loaded) { syncChrome(); redraw(false); return; }
+    var i = loaded.dates.indexOf(iso);
+    inRange = i >= 0;
+    if (inRange) frame = i;
+    syncChrome();
+    redraw(false);
+    if (!fromChart && window.PVHist && inRange) PVHist.setDate(loaded.dates[frame], "hist3d");
+  }
+
+  function stopLocal() {
+    playing = false;
+    if (playTimer) { clearInterval(playTimer); playTimer = null; }
+    syncChrome();
+  }
+
+  function step(dir) {
+    if (!loaded) return;
+    var i = inRange ? frame : (dir > 0 ? -1 : loaded.dates.length);
+    var j = i + dir;
+    if (j < 0 || j >= loaded.dates.length) { stopLocal(); return; }
+    inRange = true;
+    frame = j;
+    shownDate = loaded.dates[j];
+    syncChrome();
+    redraw(false);
+    if (window.PVHist) PVHist.setDate(shownDate, "hist3d");
+  }
+
+  function startLocal() {
+    if (!loaded) return;
+    if (window.PVHist && PVHist.pause) PVHist.pause();
+    if (reduced()) { step(1); return; }
+    if (!inRange) {
+      frame = 0;
+      inRange = true;
+      shownDate = loaded.dates[0];
+      if (window.PVHist) PVHist.setDate(shownDate, "hist3d");
+    }
+    playing = true;
+    syncChrome();
+    if (playTimer) clearInterval(playTimer);
+    playTimer = setInterval(function () {
+      if (!loaded || frame >= loaded.dates.length - 1) { stopLocal(); return; }
+      step(1);
+    }, Math.round(420 / speed));
+  }
+
+  function b64ToU8(b64) {
+    var bin = atob(b64), out = new Uint8Array(bin.length), i;
+    for (i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function gunzip(u8) {
+    if (typeof DecompressionStream !== "function") {
+      return Promise.reject(new Error("This browser cannot decompress the event file."));
+    }
+    var stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Response(stream).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
+  }
+
+  function decode(doc) {
+    var nlat = doc.grid.nlat, nlon = doc.grid.nlon, n = doc.dates.length, N = nlat * nlon;
+    return gunzip(b64ToU8(doc.payload)).then(function (raw) {
+      var need = doc.order.length * n * N;
+      if (raw.length !== need) throw new Error("Event file is incomplete.");
+      var frames = [];
+      var f, k, key, fi, enc, base, off, arr;
+      for (f = 0; f < n; f++) frames.push({});
+      for (fi = 0; fi < doc.order.length; fi++) {
+        key = doc.order[fi];
+        enc = doc.fields[key];
+        base = fi * n * N;
+        for (f = 0; f < n; f++) {
+          arr = new Float32Array(N);
+          off = base + f * N;
+          for (k = 0; k < N; k++) arr[k] = enc.offset + raw[off + k] * enc.scale;
+          frames[f][key] = arr;
+        }
+      }
+      return {
+        id: doc.id,
+        title: doc.title,
+        summary: doc.summary,
+        start: doc.start,
+        end: doc.end,
+        peak: doc.peak,
+        dates: doc.dates,
+        phases: doc.phases,
+        grid: doc.grid,
+        fields: doc.fields,
+        frames: frames
+      };
+    });
+  }
+
+  function loadEvent(id) {
+    if (!byId[id]) return Promise.reject(new Error("Unknown event"));
+    if (cache[id]) return Promise.resolve(cache[id]);
+    if (inflight[id]) return inflight[id];
+    banner("Loading " + byId[id].title + "…");
+    var file = byId[id].file || (id + ".json");
+    inflight[id] = fetch("data/historical-3d/" + file, { credentials: "same-origin" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("Could not load this event (" + res.status + ").");
+        return res.json();
+      })
+      .then(decode)
+      .then(function (ev) {
+        cache[id] = ev;
+        delete inflight[id];
+        return ev;
+      })
+      .catch(function (err) {
+        delete inflight[id];
+        banner(err && err.message ? err.message : "Could not load this event.");
+        throw err;
+      });
+    return inflight[id];
+  }
+
+  function selectEvent(id) {
+    var sel = $("hist3dEvent");
+    if (sel && sel.value !== id) sel.value = id || "";
+    if (!id) {
+      stopLocal();
+      loaded = null;
+      inRange = false;
+      texKey = "";
+      syncChrome();
+      redraw(true);
+      return;
+    }
+    loadEvent(id).then(function (ev) {
+      if (($("hist3dEvent") || {}).value !== id) return;
+      stopLocal();
+      loaded = ev;
+      var snap = window.PVHist ? PVHist.get() : null;
+      var date = snap && snap.date >= ev.start && snap.date <= ev.end ? snap.date : ev.peak || ev.start;
+      if (window.PVHist) PVHist.showRange(ev.start, ev.end, date, "hist3d");
+      shownDate = date;
+      frame = Math.max(0, ev.dates.indexOf(date));
+      inRange = ev.dates.indexOf(date) >= 0;
+      texKey = "";
+      syncChrome();
+      redraw(true);
+    }).catch(function () {});
+  }
+
+  function onHist(snap) {
+    if (!snap) return;
+    var hist = snap.mode === "hist";
+    var wasHidden = card.hidden;
+    card.hidden = !hist;
+    if (!hist) { stopLocal(); return; }
+    if (wasHidden) requestAnimationFrame(fit);
+    if (snap.playing && playing) stopLocal();
+    if (snap.source === "hist3d") return;
+    if (loaded) applyDate(snap.date, true);
+    else syncChrome();
+  }
+
+  function fillSelect() {
+    var sel = $("hist3dEvent");
+    if (!sel) return;
+    catalog.forEach(function (ev) {
+      var opt = document.createElement("option");
+      opt.value = ev.id;
+      opt.textContent = ev.short + " · " + ev.title;
+      sel.appendChild(opt);
+    });
+  }
+
+  function fit() {
+    var stage = $("hist3dStage");
+    if (!stage) return;
+    var css = Math.max(240, Math.min(560, Math.floor(stage.clientWidth || 480)));
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var px = Math.round(css * dpr);
+    if (canvas.width !== px) {
+      canvas.width = canvas.height = px;
+    }
+    redraw(false);
+    drawScale();
+  }
+
+  function bind() {
+    fillSelect();
+    var sel = $("hist3dEvent");
+    if (sel) sel.addEventListener("change", function () { selectEvent(sel.value); });
+    ["t10", "hgt10", "t850"].forEach(function (id) {
+      var b = $("hist3dField-" + id);
+      if (!b) return;
+      b.addEventListener("click", function () {
+        field = id;
+        texKey = "";
+        syncChrome();
+        redraw(true);
+      });
+    });
+    var prev = $("hist3dPrev"), next = $("hist3dNext"), play = $("hist3dPlay"), speedBtn = $("hist3dSpeed");
+    if (prev) prev.addEventListener("click", function () { stopLocal(); step(-1); });
+    if (next) next.addEventListener("click", function () { stopLocal(); step(1); });
+    if (play) play.addEventListener("click", function () { if (playing) stopLocal(); else startLocal(); });
+    if (speedBtn) speedBtn.addEventListener("click", function () {
+      speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
+      if (playing) startLocal();
+      else syncChrome();
+    });
+    var scrub = $("hist3dScrub");
+    if (scrub) scrub.addEventListener("input", function () {
+      if (!loaded) return;
+      var next = clamp(+scrub.value, 0, loaded.dates.length - 1);
+      playing = false;
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      frame = next;
+      inRange = true;
+      shownDate = loaded.dates[frame];
+      syncChrome();
+      redraw(false);
+      if (window.PVHist) PVHist.setDate(shownDate, "hist3d");
+    });
+    canvas.addEventListener("pointerdown", function (ev) {
+      if (ev.button != null && ev.button !== 0) return;
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+      canvas.classList.add("is-dragging");
+    });
+    canvas.addEventListener("pointermove", function (ev) {
+      if (!drag || drag.id !== ev.pointerId) return;
+      var w = canvas.clientWidth || 1;
+      var s = 180 / (w * zoom);
+      viewLon -= (ev.clientX - drag.x) * s;
+      viewLat = clamp(viewLat + (ev.clientY - drag.y) * s, -80, 89);
+      drag.x = ev.clientX;
+      drag.y = ev.clientY;
+      redraw(false);
+    });
+    function endDrag(ev) {
+      if (drag && ev.pointerId != null && drag.id !== ev.pointerId) return;
+      drag = null;
+      canvas.classList.remove("is-dragging");
+    }
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("wheel", function (ev) {
+      ev.preventDefault();
+      var dy = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1);
+      zoom = clamp(zoom * Math.exp(-dy * 0.0012), 1, 2.4);
+      redraw(false);
+    }, { passive: false });
+    window.addEventListener("resize", fit);
+    if (window.PVHist && PVHist.subscribe) {
+      PVHist.subscribe(onHist);
+      onHist(PVHist.get());
+    }
+    ["btnUnitMph", "btnUnitMs"].forEach(function (id) {
+      var b = $(id);
+      if (b) b.addEventListener("click", function () { texKey = ""; });
+    });
+    var themeObs = new MutationObserver(function () { redraw(false); });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    syncChrome();
+    requestAnimationFrame(fit);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
+  else bind();
+})();
+</script>
+
+
+
 </body>
 </html>

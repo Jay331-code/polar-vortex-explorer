@@ -1,0 +1,252 @@
+{
+  "version": "1.11.0",
+  "generated_for": "Polar Vortex Explorer historical 3D playback",
+  "source": {
+    "dataset": "NCEP/NCAR Reanalysis 1",
+    "provider": "NOAA Physical Sciences Laboratory",
+    "access": "OPeNDAP THREDDS daily averages",
+    "page": "https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html",
+    "base": "https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis.dailyavgs/pressure/",
+    "variables": "hgt at 10 hPa, air at 10 hPa, air at 850 hPa",
+    "note": "Event bundles are real reanalysis samples. The page fetches a bundle only after that event is selected."
+  },
+  "events": [
+    {
+      "id": "uri-2021",
+      "file": "uri-2021.json",
+      "title": "Jan 2021 SSW and Winter Storm Uri",
+      "short": "Jan 2021 Uri",
+      "summary": "Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 5 January 2021 and reached its easterly peak on 15 January, ahead of the cold pattern that became Winter Storm Uri.",
+      "start": "2020-12-28",
+      "end": "2021-02-10",
+      "peak": "2021-01-15",
+      "n_days": 45,
+      "phases": [
+        {
+          "start": "2020-12-28",
+          "end": "2021-01-04",
+          "label": "Pre-warming"
+        },
+        {
+          "start": "2021-01-05",
+          "end": "2021-01-19",
+          "label": "SSW onset and reversal"
+        },
+        {
+          "start": "2021-01-20",
+          "end": "2021-02-10",
+          "label": "Downstream cold"
+        }
+      ],
+      "bytes": 873374
+    },
+    {
+      "id": "ssw-2019",
+      "file": "ssw-2019.json",
+      "title": "Jan 2019 SSW and Midwest Freeze",
+      "short": "Jan 2019",
+      "summary": "Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 2 January 2019, peaked easterly on 10 January, and the Midwest freeze followed in late January.",
+      "start": "2018-12-22",
+      "end": "2019-02-04",
+      "peak": "2019-01-10",
+      "n_days": 45,
+      "phases": [
+        {
+          "start": "2018-12-22",
+          "end": "2019-01-01",
+          "label": "Pre-warming"
+        },
+        {
+          "start": "2019-01-02",
+          "end": "2019-01-16",
+          "label": "SSW reversal"
+        },
+        {
+          "start": "2019-01-17",
+          "end": "2019-02-04",
+          "label": "Midwest cold"
+        }
+      ],
+      "bytes": 842099
+    },
+    {
+      "id": "beast-2018",
+      "file": "beast-2018.json",
+      "title": "Feb 2018 Beast from the East Split",
+      "short": "Feb 2018 split",
+      "summary": "Vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 12 February 2018 and reached \u221223 m/s on 14 February. The Beast from the East followed in late February and early March.",
+      "start": "2018-01-28",
+      "end": "2018-03-13",
+      "peak": "2018-02-14",
+      "n_days": 45,
+      "phases": [
+        {
+          "start": "2018-01-28",
+          "end": "2018-02-11",
+          "label": "Pre-warming"
+        },
+        {
+          "start": "2018-02-12",
+          "end": "2018-02-22",
+          "label": "Vortex split"
+        },
+        {
+          "start": "2018-02-23",
+          "end": "2018-03-13",
+          "label": "Beast from the East"
+        }
+      ],
+      "bytes": 809960
+    },
+    {
+      "id": "pv-2014",
+      "file": "pv-2014.json",
+      "title": "Jan 2014 Polar Vortex Outbreak",
+      "short": "Jan 2014",
+      "summary": "Displaced polar vortex and the early-January 2014 North American cold outbreak. The 10 hPa 60\u00b0N zonal wind stayed westerly in this window; the cold came from the vortex shifting off the pole, which the height and temperature fields show.",
+      "start": "2013-12-20",
+      "end": "2014-02-02",
+      "peak": "2014-01-07",
+      "n_days": 45,
+      "phases": [
+        {
+          "start": "2013-12-20",
+          "end": "2014-01-02",
+          "label": "Pre-outbreak"
+        },
+        {
+          "start": "2014-01-03",
+          "end": "2014-01-12",
+          "label": "Vortex displacement"
+        },
+        {
+          "start": "2014-01-13",
+          "end": "2014-02-02",
+          "label": "Aftermath"
+        }
+      ],
+      "bytes": 873353
+    },
+    {
+      "id": "ssw-2009",
+      "file": "ssw-2009.json",
+      "title": "Jan 2009 Record SSW Split",
+      "short": "Jan 2009 split",
+      "summary": "Record vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 24 January 2009 and reached \u221229 m/s on 29 January.",
+      "start": "2009-01-08",
+      "end": "2009-02-21",
+      "peak": "2009-01-29",
+      "n_days": 45,
+      "phases": [
+        {
+          "start": "2009-01-08",
+          "end": "2009-01-23",
+          "label": "Pre-warming"
+        },
+        {
+          "start": "2009-01-24",
+          "end": "2009-02-08",
+          "label": "Record split"
+        },
+        {
+          "start": "2009-02-09",
+          "end": "2009-02-21",
+          "label": "Downstream"
+        }
+      ],
+      "bytes": 804745
+    },
+    {
+      "id": "arctic-1985",
+      "file": "arctic-1985.json",
+      "title": "Jan 1985 Arctic Outbreak",
+      "short": "Jan 1985",
+      "summary": "January 1985 Arctic outbreak over North America. A brief 10 hPa 60\u00b0N reversal occurred on 2\u20136 January; the severe surface cold followed around 20 January.",
+      "start": "1984-12-28",
+      "end": "1985-02-10",
+      "peak": "1985-01-20",
+      "n_days": 45,
+      "phases": [
+        {
+          "start": "1984-12-28",
+          "end": "1985-01-01",
+          "label": "Pre-event"
+        },
+        {
+          "start": "1985-01-02",
+          "end": "1985-01-06",
+          "label": "Brief reversal"
+        },
+        {
+          "start": "1985-01-07",
+          "end": "1985-01-25",
+          "label": "Arctic outbreak"
+        },
+        {
+          "start": "1985-01-26",
+          "end": "1985-02-10",
+          "label": "Recovery"
+        }
+      ],
+      "bytes": 897810
+    },
+    {
+      "id": "arctic-1989",
+      "file": "arctic-1989.json",
+      "title": "Feb 1989 Arctic Outbreak",
+      "short": "Feb 1989",
+      "summary": "February 1989 Arctic outbreak, then a 10 hPa 60\u00b0N wind reversal on 22 February that peaked easterly on 25 February.",
+      "start": "1989-01-18",
+      "end": "1989-03-03",
+      "peak": "1989-02-25",
+      "n_days": 45,
+      "phases": [
+        {
+          "start": "1989-01-18",
+          "end": "1989-02-04",
+          "label": "Cold outbreak"
+        },
+        {
+          "start": "1989-02-05",
+          "end": "1989-02-21",
+          "label": "Pre-warming"
+        },
+        {
+          "start": "1989-02-22",
+          "end": "1989-03-03",
+          "label": "SSW reversal"
+        }
+      ],
+      "bytes": 820854
+    },
+    {
+      "id": "ssw-2006",
+      "file": "ssw-2006.json",
+      "title": "Jan 2006 Major SSW",
+      "short": "Jan 2006",
+      "summary": "Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 21 January 2006 and reached \u221222 m/s on 26 January.",
+      "start": "2006-01-01",
+      "end": "2006-02-14",
+      "peak": "2006-01-26",
+      "n_days": 45,
+      "phases": [
+        {
+          "start": "2006-01-01",
+          "end": "2006-01-20",
+          "label": "Pre-warming"
+        },
+        {
+          "start": "2006-01-21",
+          "end": "2006-02-07",
+          "label": "Major SSW"
+        },
+        {
+          "start": "2006-02-08",
+          "end": "2006-02-14",
+          "label": "Downstream"
+        }
+      ],
+      "bytes": 839102
+    }
+  ]
+}
