@@ -84,7 +84,7 @@ def inject(html: str) -> str:
     else:
         html = re.sub(
             r"<script>\n// v1\.1[0-9]\.[0-9]+ — Historical Polar Vortex Chart Mode.*?</script>\n",
-            block,
+            lambda _m: block,
             html,
             count=1,
             flags=re.S,

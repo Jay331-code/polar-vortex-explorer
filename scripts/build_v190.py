@@ -357,7 +357,14 @@ def embed_ozone(html: str) -> str:
     if OZONE_JSON.resolve() == HIST_JSON.resolve():
         raise SystemExit("Ozone Watch output path collides with the frozen Reanalysis 1 archive")
     if OZONE_JSON.exists():
-        payload = json.loads(OZONE_JSON.read_text(encoding="utf-8"))
+        try:
+            payload = json.loads(OZONE_JSON.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"WARN: {OZONE_JSON} could not be read ({exc}); embedding an empty Ozone Watch series")
+            payload = {}
+        if not isinstance(payload, dict):
+            print(f"WARN: {OZONE_JSON} is not a JSON object; embedding an empty Ozone Watch series")
+            payload = {}
     else:
         print(f"WARN: {OZONE_JSON} missing — historical chart stays on 1958–2025 Reanalysis 1")
         payload = {}

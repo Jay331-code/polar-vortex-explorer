@@ -2,7 +2,7 @@
 (function () {
   var START = "1958-01-01";
   var R1_END = "2025-12-31";
-  var HANDOFF = "2026-03-17";
+  var HANDOFF = "2026-03-17"; // replaced from OZ.handoff_date when the NASA file provides one
   var END = R1_END;
   var STORE = "pv110-hist";
   var MPH = (window.PVU && PVU.F) || 2.23694;
@@ -47,12 +47,29 @@
     var s = Math.abs(x).toFixed(1);
     return (x < 0 && +s !== 0 ? "-" : "") + s + " " + unit();
   }
+  function shortDate(iso) {
+    var m = +String(iso).slice(5, 7), d = +String(iso).slice(8, 10);
+    return MON[m - 1] + " " + d;
+  }
+  function longDate(iso) {
+    return shortDate(iso) + ", " + String(iso).slice(0, 4);
+  }
+  function geosFrom() {
+    return OZ && OZ.geos_fp_from ? OZ.geos_fp_from : "";
+  }
   function sourceLabel(ds) {
     if (!ds) return "";
     if (ds <= R1_END) return "NCEP/NCAR Reanalysis 1";
-    if (ds > HANDOFF) return "MERRA-2 / GEOS FP · NASA Ozone Watch";
+    var geos = geosFrom();
+    if (geos && ds >= geos) return "GEOS FP · NASA Ozone Watch";
     if (ds > R1_END) return "MERRA-2 · NASA Ozone Watch";
     return "";
+  }
+  function fullYearStart() {
+    return (state.season + 1) + "-01-01";
+  }
+  function fullYearUnavailable() {
+    return fullYearStart() > END;
   }
   function light() { return document.documentElement.getAttribute("data-theme") === "light"; }
   function reduced() {
@@ -94,6 +111,7 @@
     if (U.length === dayIndex(OZ.end) + 1) END = OZ.end;
     else { U = HIST.u_ms.slice(); END = R1_END; OZ = null; }
   }
+  if (OZ && OZ.handoff_date && /^\d{4}-\d{2}-\d{2}$/.test(OZ.handoff_date)) HANDOFF = OZ.handoff_date;
 
   var CLIMO = PV.climo || {};
   var byMmdd = {};
@@ -131,10 +149,16 @@
       var w = winterRange(state.season);
       state.from = w.from; state.to = w.to;
     } else if (state.preset === "year") {
-      var y = state.season + 1;
-      state.from = y + "-01-01"; state.to = y + "-12-31";
-      if (state.from < START) state.from = START;
-      if (state.to > END) state.to = END;
+      if (fullYearUnavailable()) {
+        state.preset = "winter";
+        var fallback = winterRange(state.season);
+        state.from = fallback.from; state.to = fallback.to;
+      } else {
+        var y = state.season + 1;
+        state.from = y + "-01-01"; state.to = y + "-12-31";
+        if (state.from < START) state.from = START;
+        if (state.to > END) state.to = END;
+      }
     }
     state.from = clampDate(state.from);
     state.to = clampDate(state.to);
@@ -189,7 +213,15 @@
     if (custom) custom.classList.toggle("is-on", state.preset === "custom");
     ["winter", "year", "custom"].forEach(function (p) {
       var b = $("histPreset-" + p);
-      if (b) b.setAttribute("aria-pressed", state.preset === p ? "true" : "false");
+      if (!b) return;
+      b.setAttribute("aria-pressed", state.preset === p ? "true" : "false");
+      if (p === "year") {
+        var blocked = fullYearUnavailable();
+        b.disabled = blocked;
+        b.title = blocked
+          ? ("No " + (state.season + 1) + " days are in the archive yet. Full Year stays on the winter view.")
+          : ("Show calendar year " + (state.season + 1));
+      }
     });
     SSW.forEach(function (ev) {
       var b = $(ev.id);
@@ -297,7 +329,12 @@
         if (isEnd && d !== 1) return MON[m - 1] + " " + d;
         return MON[m - 1];
       }
-      if (indices.length > 200) return MON[m - 1] + (d === 1 ? " " + ds.slice(0, 4) : "");
+      if (indices.length > 200) {
+        // Long ranges label the 1st as "Dec 2026". The last day must not add a
+        // second bare "Dec" beside that.
+        if (isEnd && d !== 1) return MON[m - 1] + " " + d;
+        return MON[m - 1] + (d === 1 ? " " + ds.slice(0, 4) : "");
+      }
       return MON[m - 1] + " " + d;
     }
     var candidates = [];
@@ -319,7 +356,7 @@
       if (isEnd && shown) {
         for (var p = k - 1; p >= 0; p--) {
           if (!labels[p]) continue;
-          if (labels[p] === text) text = "";
+          if (labels[p] === text || x - lastX < minSep) labels[p] = "";
           break;
         }
       }
@@ -459,7 +496,7 @@
         ctx.setLineDash([]);
         ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
         ctx.textBaseline = "top";
-        var label = "Mar 17";
+        var label = shortDate(HANDOFF);
         var tw = ctx.measureText(label).width;
         var gap = 6;
         var lx = hx - gap;
@@ -733,10 +770,27 @@
     }
   };
 
+  function syncLegend() {
+    var solid = $("histLegendSolid");
+    var dash = $("histLegendDash");
+    var desc = $("windHistDesc");
+    var geos = geosFrom();
+    if (solid) solid.textContent = "Solid through " + longDate(HANDOFF);
+    if (dash) {
+      var bit = "NASA Ozone Watch";
+      if (geos) bit += ": MERRA-2 through " + shortDate(addDays(geos, -1)) + ", GEOS FP from " + shortDate(geos);
+      dash.textContent = bit;
+    }
+    if (desc) {
+      desc.textContent = "Daily 60°N 10 hPa west-to-east wind. NOAA/NCEP–NCAR Reanalysis 1 covers 1958–2025. From January 2026 the series continues with NASA Ozone Watch, and the line turns dashed after " + longDate(HANDOFF) + ". Winter reversals (Nov–Apr) are marked REVERSAL; May–Oct easterlies are the usual summer flow.";
+    }
+  }
+
   function bind() {
     fillSeasons();
     restore();
     applyPreset();
+    syncLegend();
     var liveBtn = $("btnWindLive"), histBtn = $("btnWindHist");
     if (liveBtn) liveBtn.addEventListener("click", function () { setMode("live"); });
     if (histBtn) histBtn.addEventListener("click", function () { setMode("hist"); });
@@ -751,6 +805,7 @@
       var b = $("histPreset-" + p);
       if (!b) return;
       b.addEventListener("click", function () {
+        if (p === "year" && fullYearUnavailable()) return;
         state.preset = p;
         state.ssw = null;
         if (p === "custom") {

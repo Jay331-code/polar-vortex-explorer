@@ -39,7 +39,7 @@ python3 -m http.server 8080
 
 - **NASA Ozone Watch daily wind** extends Historical Chart Mode past the frozen Reanalysis 1 archive, which ends 2025-12-31. That archive file is not modified.
 - Season files are `u60n_10_{July year}_merra2.txt` (2025 covers March–June 2026; 2026 covers the current winter). Forecast leads in those files are dropped.
-- The chart line is dashed after **Mar 17, 2026**, with a marker on that date. Scrubbing a later day names **MERRA-2 / GEOS FP · NASA Ozone Watch**.
+- The chart line is dashed after the handoff date in the Ozone Watch JSON (currently **Mar 17, 2026**). Days from 2026-01-01 through 2026-11-30 are labeled **MERRA-2 · NASA Ozone Watch**. Days on or after 2026-12-01 are labeled **GEOS FP · NASA Ozone Watch**. Through 2025-12-31 the label stays **NCEP/NCAR Reanalysis 1**.
 - An Ozone Watch outage keeps `data/current_season_ozonewatch.json` and does not fail the GFS/ECMWF refresh.
 
 ## v1.11.0 behavior

@@ -69,15 +69,26 @@ def season_file_year(day: date) -> int:
 
 
 def years_to_fetch(today: date, series_start: date = SERIES_START) -> tuple[list[int], list[int]]:
-    """Required season files, plus one optional year that may not be published yet."""
+    """Previous and current season files are required.
+
+    Season files older than the previous season are optional, so a retired NASA
+    archive file cannot stall a later refresh. The next season year is optional
+    until NASA publishes it.
+    """
     first = season_file_year(series_start)
     current = season_file_year(today)
-    handoff_year = season_file_year(HANDOFF + timedelta(days=1))
-    required_end = max(current, handoff_year)
-    if required_end < first:
-        required_end = first
-    required = list(range(first, required_end + 1))
-    return required, [required_end + 1]
+    if current < first:
+        current = first
+    previous = current - 1
+    required: list[int] = []
+    optional: list[int] = []
+    for year in range(first, current + 1):
+        if year >= previous:
+            required.append(year)
+        else:
+            optional.append(year)
+    optional.append(current + 1)
+    return required, optional
 
 
 def _request(url: str) -> tuple[int, dict[str, str], bytes]:
@@ -114,19 +125,29 @@ def _units_to_ms(raw_units: str) -> tuple[str, float, str]:
     """Return (stored unit, multiply-into-m/s, note)."""
     text = raw_units.strip()
     low = text.lower()
-    if "mph" in low or "mile" in low:
+    if "mph" in low or re.search(r"\bmiles?\s*/\s*h", low):
         return (
             "m/s",
             MPH_TO_MS,
             f"Source header {text!r} interpreted as mph and converted to m/s (× {MPH_TO_MS}).",
         )
-    # NASA writes m s⁻¹ as IDL text: m s!U-1!N
-    return (
-        "m/s",
-        1.0,
-        f"Source header {text!r} is metres per second (m s^-1). Values are stored in m/s. "
-        f"The page converts display units with × {MPH_PER_MS} mph per m/s, the same factor as the rest of the app.",
+    compact = re.sub(r"\s+", "", low)
+    metres = (
+        "m/s" in low
+        or "ms-1" in compact
+        or "ms!u-1!n" in compact
+        or bool(re.search(r"m\s*s\s*\^?\s*-\s*1", low))
+        or (("metre" in low or "meter" in low) and "second" in low)
     )
+    if metres:
+        # NASA writes m s⁻¹ as IDL text: m s!U-1!N
+        return (
+            "m/s",
+            1.0,
+            f"Source header {text!r} is metres per second (m s^-1). Values are stored in m/s. "
+            f"The page converts display units with × {MPH_PER_MS} mph per m/s, the same factor as the rest of the app.",
+        )
+    raise FetchError(f"Unrecognized wind units {raw_units!r}")
 
 
 def parse_ozone_text(text: str, *, url: str, http_status: int, nbytes: int) -> dict:
@@ -163,9 +184,10 @@ def parse_ozone_text(text: str, *, url: str, http_status: int, nbytes: int) -> d
     geos_m = GEOS_RE.search(source_header)
     geos_from = geos_m.group(1) if geos_m else None
 
-    rows: list[dict] = []
+    rows_by_date: dict[str, dict] = {}
     forecast_rows = 0
     missing_rows = 0
+    duplicate_dates = 0
     for raw in lines[header_at + 1 :]:
         parts = raw.split()
         if len(parts) < 2:
@@ -196,9 +218,16 @@ def parse_ozone_text(text: str, *, url: str, http_status: int, nbytes: int) -> d
         product = "merra2"
         if geos_from and parts[0] >= geos_from:
             product = "geos_fp"
-        rows.append({"date": parts[0], "u_ms": stored, "product": product, "day": day})
+        row = {"date": parts[0], "u_ms": stored, "product": product, "day": day}
+        if parts[0] in rows_by_date:
+            duplicate_dates += 1
+            print(
+                f"WARNING: duplicate date {parts[0]} in {url}; keeping the later row",
+                file=sys.stderr,
+            )
+        rows_by_date[parts[0]] = row
 
-    rows.sort(key=lambda r: r["date"])
+    rows = [rows_by_date[key] for key in sorted(rows_by_date)]
     return {
         "url": url,
         "http_status": http_status,
@@ -214,6 +243,7 @@ def parse_ozone_text(text: str, *, url: str, http_status: int, nbytes: int) -> d
         "n_analysis": len(rows),
         "n_forecast_excluded": forecast_rows,
         "n_missing_excluded": missing_rows,
+        "n_duplicate_dates": duplicate_dates,
         "rows": rows,
     }
 
@@ -238,6 +268,11 @@ def build_payload(parsed_files: list[dict], *, fetched_at: str) -> dict:
             geos_dates.append(parsed["geos_fp_from"])
         for row in parsed["rows"]:
             # Later season files win if NASA ever overlaps a boundary day.
+            if row["day"] in by_day:
+                print(
+                    f"WARNING: duplicate date {row['date']} across season files; keeping {parsed.get('url', 'later file')}",
+                    file=sys.stderr,
+                )
             by_day[row["day"]] = row
     series = _continuous_from(by_day, SERIES_START)
     if not series:
@@ -297,11 +332,14 @@ def build_payload(parsed_files: list[dict], *, fetched_at: str) -> dict:
         "level_hpa": 10,
         "lat_deg": 60.0,
         "units": "m/s",
-        "units_source": parsed_files[-1]["units_header"] if parsed_files else "",
+        "units_source": next(
+            (item.get("units_header") for item in reversed(parsed_files) if item.get("units_note")),
+            "",
+        ),
         "unit_conversion": {
             "stored": "m/s",
             "mph_per_ms": MPH_PER_MS,
-            "note": parsed_files[-1]["units_note"] if parsed_files else "",
+            "note": next((item.get("units_note") for item in reversed(parsed_files) if item.get("units_note")), ""),
         },
         "missing_sentinel": -9999.0,
         "analysis_only": True,
@@ -389,6 +427,35 @@ def _write_atomic(payload: dict) -> None:
     tmp.replace(OUT)
 
 
+def _previous_prefix_rows(have: set[date]) -> list[dict]:
+    """Reuse already-fetched days when an optional older season file is gone."""
+    if not OUT.exists() or SERIES_START in have:
+        return []
+    try:
+        payload = json.loads(OUT.read_text(encoding="utf-8"))
+        start = date.fromisoformat(payload["start"])
+        values = payload["u_ms"]
+        geos = payload.get("geos_fp_from")
+    except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+        return []
+    if not isinstance(values, list) or payload.get("n_days") != len(values):
+        return []
+    rows = []
+    for i, value in enumerate(values):
+        day = start + timedelta(days=i)
+        if day in have or not isinstance(value, (int, float)):
+            continue
+        product = "geos_fp" if geos and day.isoformat() >= geos else "merra2"
+        rows.append({"date": day.isoformat(), "u_ms": float(value), "product": product, "day": day})
+    if rows:
+        print(
+            f"WARNING: optional older season file did not cover {SERIES_START.isoformat()}; "
+            f"reusing {len(rows)} days from {OUT.name}",
+            file=sys.stderr,
+        )
+    return rows
+
+
 def _keep_previous(reason: str) -> int:
     print(f"WARNING: {reason}", file=sys.stderr)
     if OUT.exists():
@@ -446,6 +513,24 @@ def main() -> int:
                 return _keep_previous(str(exc))
         if not parsed:
             return _keep_previous("No Ozone Watch season files were parsed")
+        have = {row["day"] for item in parsed for row in item["rows"]}
+        prefix = _previous_prefix_rows(have)
+        if prefix:
+            parsed.append(
+                {
+                    "url": str(OUT),
+                    "http_status": 200,
+                    "bytes": OUT.stat().st_size,
+                    "source_header": "previous committed Ozone Watch JSON",
+                    "units_header": "m/s",
+                    "units_note": "Reused from the previous committed Ozone Watch JSON, already stored in m/s.",
+                    "geos_fp_from": None,
+                    "n_analysis": len(prefix),
+                    "n_forecast_excluded": 0,
+                    "n_missing_excluded": 0,
+                    "rows": prefix,
+                }
+            )
         fetched_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         payload = build_payload(parsed, fetched_at=fetched_at)
     except FetchError as exc:
