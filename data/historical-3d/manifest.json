@@ -16,11 +16,12 @@
       "file": "uri-2021.json",
       "title": "Jan 2021 SSW and Winter Storm Uri",
       "short": "Jan 2021 Uri",
-      "summary": "Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 5 January 2021 and reached its easterly peak on 15 January, ahead of the cold pattern that became Winter Storm Uri.",
+      "menu": "Jan 2021 \u00b7 SSW & Winter Storm Uri",
+      "summary": "Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on Jan 5, 2021 and reached its easterly peak on Jan 15, 2021. Winter Storm Uri froze Texas from Feb 13 to Feb 17, 2021.",
       "start": "2020-12-28",
-      "end": "2021-02-10",
+      "end": "2021-02-21",
       "peak": "2021-01-15",
-      "n_days": 45,
+      "n_days": 56,
       "phases": [
         {
           "start": "2020-12-28",
@@ -34,18 +35,30 @@
         },
         {
           "start": "2021-01-20",
-          "end": "2021-02-10",
+          "end": "2021-02-12",
           "label": "Downstream cold"
+        },
+        {
+          "start": "2021-02-13",
+          "end": "2021-02-17",
+          "label": "Texas freeze"
+        },
+        {
+          "start": "2021-02-18",
+          "end": "2021-02-21",
+          "label": "Recovery"
         }
       ],
-      "bytes": 873374
+      "bytes": 1074602,
+      "gzip_bytes": 813143
     },
     {
       "id": "ssw-2019",
       "file": "ssw-2019.json",
       "title": "Jan 2019 SSW and Midwest Freeze",
       "short": "Jan 2019",
-      "summary": "Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 2 January 2019, peaked easterly on 10 January, and the Midwest freeze followed in late January.",
+      "menu": "Jan 2019 \u00b7 SSW & Midwest Freeze",
+      "summary": "Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on Jan 2, 2019, peaked easterly on Jan 10, 2019, and the Midwest freeze followed in late January.",
       "start": "2018-12-22",
       "end": "2019-02-04",
       "peak": "2019-01-10",
@@ -67,14 +80,16 @@
           "label": "Midwest cold"
         }
       ],
-      "bytes": 842099
+      "bytes": 842099,
+      "gzip_bytes": 637167
     },
     {
       "id": "beast-2018",
       "file": "beast-2018.json",
       "title": "Feb 2018 Beast from the East Split",
       "short": "Feb 2018 split",
-      "summary": "Vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 12 February 2018 and reached \u221223 m/s on 14 February. The Beast from the East followed in late February and early March.",
+      "menu": "Feb 2018 \u00b7 Beast from the East Split",
+      "summary": "Vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on Feb 12, 2018 and reached \u221223 m/s on Feb 14, 2018. The Beast from the East followed in late February and early March.",
       "start": "2018-01-28",
       "end": "2018-03-13",
       "peak": "2018-02-14",
@@ -96,13 +111,15 @@
           "label": "Beast from the East"
         }
       ],
-      "bytes": 809960
+      "bytes": 809960,
+      "gzip_bytes": 612713
     },
     {
       "id": "pv-2014",
       "file": "pv-2014.json",
       "title": "Jan 2014 Polar Vortex Outbreak",
       "short": "Jan 2014",
+      "menu": "Jan 2014 \u00b7 Polar Vortex Outbreak",
       "summary": "Displaced polar vortex and the early-January 2014 North American cold outbreak. The 10 hPa 60\u00b0N zonal wind stayed westerly in this window; the cold came from the vortex shifting off the pole, which the height and temperature fields show.",
       "start": "2013-12-20",
       "end": "2014-02-02",
@@ -125,14 +142,16 @@
           "label": "Aftermath"
         }
       ],
-      "bytes": 873353
+      "bytes": 873353,
+      "gzip_bytes": 660801
     },
     {
       "id": "ssw-2009",
       "file": "ssw-2009.json",
       "title": "Jan 2009 Record SSW Split",
       "short": "Jan 2009 split",
-      "summary": "Record vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 24 January 2009 and reached \u221229 m/s on 29 January.",
+      "menu": "Jan 2009 \u00b7 Record SSW Split",
+      "summary": "Record vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on Jan 24, 2009 and reached \u221229 m/s on Jan 29, 2009.",
       "start": "2009-01-08",
       "end": "2009-02-21",
       "peak": "2009-01-29",
@@ -154,14 +173,16 @@
           "label": "Downstream"
         }
       ],
-      "bytes": 804745
+      "bytes": 804745,
+      "gzip_bytes": 608821
     },
     {
       "id": "arctic-1985",
       "file": "arctic-1985.json",
       "title": "Jan 1985 Arctic Outbreak",
       "short": "Jan 1985",
-      "summary": "January 1985 Arctic outbreak over North America. A brief 10 hPa 60\u00b0N reversal occurred on 2\u20136 January; the severe surface cold followed around 20 January.",
+      "menu": "Jan 1985 \u00b7 Arctic Outbreak",
+      "summary": "Jan 1985 Arctic outbreak over North America. A brief 10 hPa 60\u00b0N reversal occurred on Jan 2\u20136, 1985; the severe surface cold followed around Jan 20, 1985.",
       "start": "1984-12-28",
       "end": "1985-02-10",
       "peak": "1985-01-20",
@@ -188,14 +209,16 @@
           "label": "Recovery"
         }
       ],
-      "bytes": 897810
+      "bytes": 897810,
+      "gzip_bytes": 679364
     },
     {
       "id": "arctic-1989",
       "file": "arctic-1989.json",
       "title": "Feb 1989 Arctic Outbreak",
       "short": "Feb 1989",
-      "summary": "February 1989 Arctic outbreak, then a 10 hPa 60\u00b0N wind reversal on 22 February that peaked easterly on 25 February.",
+      "menu": "Feb 1989 \u00b7 Arctic Outbreak",
+      "summary": "Feb 1989 Arctic outbreak, then a 10 hPa 60\u00b0N wind reversal on Feb 22, 1989 that peaked easterly on Feb 25, 1989.",
       "start": "1989-01-18",
       "end": "1989-03-03",
       "peak": "1989-02-25",
@@ -217,14 +240,16 @@
           "label": "SSW reversal"
         }
       ],
-      "bytes": 820854
+      "bytes": 820854,
+      "gzip_bytes": 621012
     },
     {
       "id": "ssw-2006",
       "file": "ssw-2006.json",
       "title": "Jan 2006 Major SSW",
       "short": "Jan 2006",
-      "summary": "Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 21 January 2006 and reached \u221222 m/s on 26 January.",
+      "menu": "Jan 2006 \u00b7 Major SSW",
+      "summary": "Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on Jan 21, 2006 and reached \u221222 m/s on Jan 26, 2006.",
       "start": "2006-01-01",
       "end": "2006-02-14",
       "peak": "2006-01-26",
@@ -246,7 +271,8 @@
           "label": "Downstream"
         }
       ],
-      "bytes": 839102
+      "bytes": 839102,
+      "gzip_bytes": 634939
     }
   ]
 }

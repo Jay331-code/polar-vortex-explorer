@@ -66,8 +66,10 @@
   var byId = {};
   catalog.forEach(function (ev) { byId[ev.id] = ev; });
 
+  var STORE = "pv111-hist3d";
   var field = "t10";
   var speed = 1;
+  var loadGen = 0;
   var playing = false;
   var playTimer = null;
   var loaded = null;
@@ -211,8 +213,12 @@
 
   function scaleSpec() {
     var enc = loaded && loaded.fields;
-    if (field === "hgt10" && enc && enc.hgt10) {
-      return { min: enc.hgt10.p01, max: enc.hgt10.p99, stops: TMP_STOPS, kind: "hgt", title: "Height" };
+    if (field === "hgt10") {
+      var h = enc && enc.hgt10;
+      var min = h && isFinite(h.p01) ? h.p01 : 28000;
+      var max = h && isFinite(h.p99) ? h.p99 : 32000;
+      if (!(max > min)) { min = 28000; max = 32000; }
+      return { min: min, max: max, stops: TMP_STOPS, kind: "hgt", title: "Height" };
     }
     if (field === "t850") {
       return { min: -20, max: 20, stops: DIVERGE_STOPS, kind: "anom", title: "Cold air" };
@@ -532,8 +538,10 @@
       else valueEl.textContent = "60–90°N cold air " + fmtDeltaC(capMean(arr));
     }
     if (cap) {
-      cap.textContent = loaded.summary || "";
+      var meta = byId[loaded.id];
+      cap.textContent = (meta && meta.summary) || loaded.summary || "";
     }
+    persist();
     var src = $("hist3dSrc");
     if (src) {
       src.innerHTML = "Source: <a href=\"https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html\">NOAA PSL NCEP/NCAR Reanalysis 1</a> daily means, " +
@@ -561,10 +569,18 @@
     syncChrome();
   }
 
+  function nearestIndex() {
+    if (!loaded) return 0;
+    var iso = shownDate || "";
+    if (!iso || iso <= loaded.dates[0]) return 0;
+    if (iso >= loaded.dates[loaded.dates.length - 1]) return loaded.dates.length - 1;
+    var i = loaded.dates.indexOf(iso);
+    return i >= 0 ? i : 0;
+  }
+
   function step(dir) {
     if (!loaded) return;
-    var i = inRange ? frame : (dir > 0 ? -1 : loaded.dates.length);
-    var j = i + dir;
+    var j = inRange ? frame + dir : nearestIndex();
     if (j < 0 || j >= loaded.dates.length) { stopLocal(); return; }
     inRange = true;
     frame = j;
@@ -579,9 +595,9 @@
     if (window.PVHist && PVHist.pause) PVHist.pause();
     if (reduced()) { step(1); return; }
     if (!inRange) {
-      frame = 0;
+      frame = nearestIndex();
       inRange = true;
-      shownDate = loaded.dates[0];
+      shownDate = loaded.dates[frame];
       if (window.PVHist) PVHist.setDate(shownDate, "hist3d");
     }
     playing = true;
@@ -607,8 +623,30 @@
     return new Response(stream).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
   }
 
+  function assertEvent(doc) {
+    if (!doc || !doc.grid || !Array.isArray(doc.dates) || !Array.isArray(doc.order) || !doc.fields) {
+      throw new Error("Event file is missing its grid or dates.");
+    }
+    if (typeof doc.n_days === "number" && doc.dates.length !== doc.n_days) {
+      throw new Error("Event file day count does not match its dates.");
+    }
+    var i;
+    for (i = 0; i < doc.order.length; i++) {
+      var enc = doc.fields[doc.order[i]];
+      if (!enc || !isFinite(enc.offset) || !isFinite(enc.scale) || enc.scale < 0) {
+        throw new Error("Event file is missing a scale for " + doc.order[i] + ".");
+      }
+    }
+    var height = doc.fields.hgt10;
+    if (height && isFinite(height.p01) && isFinite(height.p99) && !(height.p99 > height.p01)) {
+      throw new Error("Event file height scale is empty.");
+    }
+  }
+
   function decode(doc) {
+    assertEvent(doc);
     var nlat = doc.grid.nlat, nlon = doc.grid.nlon, n = doc.dates.length, N = nlat * nlon;
+    if (!nlat || !nlon || !n) return Promise.reject(new Error("Event file grid is empty."));
     return gunzip(b64ToU8(doc.payload)).then(function (raw) {
       var need = doc.order.length * n * N;
       if (raw.length !== need) throw new Error("Event file is incomplete.");
@@ -661,30 +699,53 @@
       })
       .catch(function (err) {
         delete inflight[id];
-        banner(err && err.message ? err.message : "Could not load this event.");
         throw err;
       });
     return inflight[id];
   }
 
-  function selectEvent(id) {
+  function readStore() {
+    try {
+      var raw = sessionStorage.getItem(STORE);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function persist() {
+    try {
+      if (!loaded) return;
+      sessionStorage.setItem(STORE, JSON.stringify({
+        id: loaded.id,
+        date: inRange ? loaded.dates[frame] : (shownDate || loaded.dates[frame]),
+        field: field
+      }));
+    } catch (e) {}
+  }
+  function clearPersist() {
+    try { sessionStorage.removeItem(STORE); } catch (e) {}
+  }
+
+  function selectEvent(id, preferDate) {
     var sel = $("hist3dEvent");
+    var token = ++loadGen;
     if (sel && sel.value !== id) sel.value = id || "";
     if (!id) {
       stopLocal();
       loaded = null;
       inRange = false;
       texKey = "";
+      clearPersist();
       syncChrome();
       redraw(true);
       return;
     }
     loadEvent(id).then(function (ev) {
+      if (token !== loadGen) return;
       if (($("hist3dEvent") || {}).value !== id) return;
       stopLocal();
       loaded = ev;
       var snap = window.PVHist ? PVHist.get() : null;
-      var date = snap && snap.date >= ev.start && snap.date <= ev.end ? snap.date : ev.peak || ev.start;
+      var prefer = preferDate && preferDate >= ev.start && preferDate <= ev.end ? preferDate : "";
+      var date = prefer || (snap && snap.date >= ev.start && snap.date <= ev.end ? snap.date : (ev.peak || ev.start));
       if (window.PVHist) PVHist.showRange(ev.start, ev.end, date, "hist3d");
       shownDate = date;
       frame = Math.max(0, ev.dates.indexOf(date));
@@ -692,7 +753,20 @@
       texKey = "";
       syncChrome();
       redraw(true);
-    }).catch(function () {});
+    }).catch(function (err) {
+      if (token !== loadGen) return;
+      if (sel) sel.value = loaded ? loaded.id : "";
+      banner(err && err.message ? err.message : "Could not load this event.");
+    });
+  }
+
+  function restoreEvent() {
+    var snap = window.PVHist && PVHist.get();
+    if (!snap || snap.mode !== "hist" || loaded) return;
+    var saved = readStore();
+    if (!saved || !saved.id || !byId[saved.id]) return;
+    if (saved.field === "t10" || saved.field === "hgt10" || saved.field === "t850") field = saved.field;
+    selectEvent(saved.id, saved.date || snap.date);
   }
 
   function onHist(snap) {
@@ -701,7 +775,10 @@
     var wasHidden = card.hidden;
     card.hidden = !hist;
     if (!hist) { stopLocal(); return; }
-    if (wasHidden) requestAnimationFrame(fit);
+    if (wasHidden) {
+      requestAnimationFrame(fit);
+      if (!loaded) restoreEvent();
+    }
     if (snap.playing && playing) stopLocal();
     if (snap.source === "hist3d") return;
     if (loaded) applyDate(snap.date, true);
@@ -714,7 +791,7 @@
     catalog.forEach(function (ev) {
       var opt = document.createElement("option");
       opt.value = ev.id;
-      opt.textContent = ev.short + " · " + ev.title;
+      opt.textContent = ev.menu || ev.title;
       sel.appendChild(opt);
     });
   }
@@ -804,7 +881,7 @@
     }
     ["btnUnitMph", "btnUnitMs"].forEach(function (id) {
       var b = $(id);
-      if (b) b.addEventListener("click", function () { texKey = ""; });
+      if (b) b.addEventListener("click", function () { persist(); texKey = ""; });
     });
     var themeObs = new MutationObserver(function () { redraw(false); });
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

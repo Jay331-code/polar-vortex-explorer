@@ -58,30 +58,34 @@ EVENTS = [
         "id": "uri-2021",
         "title": "Jan 2021 SSW and Winter Storm Uri",
         "short": "Jan 2021 Uri",
+        "menu": "Jan 2021 · SSW & Winter Storm Uri",
         "start": "2020-12-28",
-        "end": "2021-02-10",
+        "end": "2021-02-21",
         "peak": "2021-01-15",
         "summary": (
             "Major sudden stratospheric warming. The 10 hPa 60°N wind reversed on "
-            "5 January 2021 and reached its easterly peak on 15 January, ahead of "
-            "the cold pattern that became Winter Storm Uri."
+            "Jan 5, 2021 and reached its easterly peak on Jan 15, 2021. "
+            "Winter Storm Uri froze Texas from Feb 13 to Feb 17, 2021."
         ),
         "phases": [
             {"start": "2020-12-28", "end": "2021-01-04", "label": "Pre-warming"},
             {"start": "2021-01-05", "end": "2021-01-19", "label": "SSW onset and reversal"},
-            {"start": "2021-01-20", "end": "2021-02-10", "label": "Downstream cold"},
+            {"start": "2021-01-20", "end": "2021-02-12", "label": "Downstream cold"},
+            {"start": "2021-02-13", "end": "2021-02-17", "label": "Texas freeze"},
+            {"start": "2021-02-18", "end": "2021-02-21", "label": "Recovery"},
         ],
     },
     {
         "id": "ssw-2019",
         "title": "Jan 2019 SSW and Midwest Freeze",
         "short": "Jan 2019",
+        "menu": "Jan 2019 · SSW & Midwest Freeze",
         "start": "2018-12-22",
         "end": "2019-02-04",
         "peak": "2019-01-10",
         "summary": (
             "Major sudden stratospheric warming. The 10 hPa 60°N wind reversed on "
-            "2 January 2019, peaked easterly on 10 January, and the Midwest freeze "
+            "Jan 2, 2019, peaked easterly on Jan 10, 2019, and the Midwest freeze "
             "followed in late January."
         ),
         "phases": [
@@ -94,12 +98,13 @@ EVENTS = [
         "id": "beast-2018",
         "title": "Feb 2018 Beast from the East Split",
         "short": "Feb 2018 split",
+        "menu": "Feb 2018 · Beast from the East Split",
         "start": "2018-01-28",
         "end": "2018-03-13",
         "peak": "2018-02-14",
         "summary": (
             "Vortex-split sudden stratospheric warming. The 10 hPa 60°N wind reversed "
-            "on 12 February 2018 and reached −23 m/s on 14 February. The Beast from "
+            "on Feb 12, 2018 and reached −23 m/s on Feb 14, 2018. The Beast from "
             "the East followed in late February and early March."
         ),
         "phases": [
@@ -112,6 +117,7 @@ EVENTS = [
         "id": "pv-2014",
         "title": "Jan 2014 Polar Vortex Outbreak",
         "short": "Jan 2014",
+        "menu": "Jan 2014 · Polar Vortex Outbreak",
         "start": "2013-12-20",
         "end": "2014-02-02",
         "peak": "2014-01-07",
@@ -130,12 +136,13 @@ EVENTS = [
         "id": "ssw-2009",
         "title": "Jan 2009 Record SSW Split",
         "short": "Jan 2009 split",
+        "menu": "Jan 2009 · Record SSW Split",
         "start": "2009-01-08",
         "end": "2009-02-21",
         "peak": "2009-01-29",
         "summary": (
             "Record vortex-split sudden stratospheric warming. The 10 hPa 60°N wind "
-            "reversed on 24 January 2009 and reached −29 m/s on 29 January."
+            "reversed on Jan 24, 2009 and reached −29 m/s on Jan 29, 2009."
         ),
         "phases": [
             {"start": "2009-01-08", "end": "2009-01-23", "label": "Pre-warming"},
@@ -147,12 +154,13 @@ EVENTS = [
         "id": "arctic-1985",
         "title": "Jan 1985 Arctic Outbreak",
         "short": "Jan 1985",
+        "menu": "Jan 1985 · Arctic Outbreak",
         "start": "1984-12-28",
         "end": "1985-02-10",
         "peak": "1985-01-20",
         "summary": (
-            "January 1985 Arctic outbreak over North America. A brief 10 hPa 60°N "
-            "reversal occurred on 2–6 January; the severe surface cold followed around 20 January."
+            "Jan 1985 Arctic outbreak over North America. A brief 10 hPa 60°N "
+            "reversal occurred on Jan 2–6, 1985; the severe surface cold followed around Jan 20, 1985."
         ),
         "phases": [
             {"start": "1984-12-28", "end": "1985-01-01", "label": "Pre-event"},
@@ -165,12 +173,13 @@ EVENTS = [
         "id": "arctic-1989",
         "title": "Feb 1989 Arctic Outbreak",
         "short": "Feb 1989",
+        "menu": "Feb 1989 · Arctic Outbreak",
         "start": "1989-01-18",
         "end": "1989-03-03",
         "peak": "1989-02-25",
         "summary": (
-            "February 1989 Arctic outbreak, then a 10 hPa 60°N wind reversal on "
-            "22 February that peaked easterly on 25 February."
+            "Feb 1989 Arctic outbreak, then a 10 hPa 60°N wind reversal on "
+            "Feb 22, 1989 that peaked easterly on Feb 25, 1989."
         ),
         "phases": [
             {"start": "1989-01-18", "end": "1989-02-04", "label": "Cold outbreak"},
@@ -182,12 +191,13 @@ EVENTS = [
         "id": "ssw-2006",
         "title": "Jan 2006 Major SSW",
         "short": "Jan 2006",
+        "menu": "Jan 2006 · Major SSW",
         "start": "2006-01-01",
         "end": "2006-02-14",
         "peak": "2006-01-26",
         "summary": (
             "Major sudden stratospheric warming. The 10 hPa 60°N wind reversed on "
-            "21 January 2006 and reached −22 m/s on 26 January."
+            "Jan 21, 2006 and reached −22 m/s on Jan 26, 2006."
         ),
         "phases": [
             {"start": "2006-01-01", "end": "2006-01-20", "label": "Pre-warming"},
@@ -220,8 +230,8 @@ def assert_windows() -> None:
     for ev in EVENTS:
         days = daterange(parse_ymd(ev["start"]), parse_ymd(ev["end"]))
         n = len(days)
-        if not 30 <= n <= 45:
-            raise SystemExit(f"{ev['id']}: {n} days is outside 30–45")
+        if not 30 <= n <= 60:
+            raise SystemExit(f"{ev['id']}: {n} days is outside 30–60")
         peak = parse_ymd(ev["peak"])
         if peak < days[0] or peak > days[-1]:
             raise SystemExit(f"{ev['id']}: peak {ev['peak']} outside window")
@@ -576,6 +586,7 @@ def build_one(ev: dict) -> dict:
         "file": f"{ev['id']}.json",
         "title": ev["title"],
         "short": ev["short"],
+        "menu": ev["menu"],
         "summary": ev["summary"],
         "start": ev["start"],
         "end": ev["end"],
@@ -589,7 +600,34 @@ def build_one(ev: dict) -> dict:
     }
 
 
+def file_sizes(name: str) -> tuple[int, int]:
+    raw = (OUT_DIR / name).read_bytes()
+    return len(raw), len(gzip.compress(raw, compresslevel=9))
+
+
 def write_manifest(entries: list[dict]) -> None:
+    by_event = {ev["id"]: ev for ev in EVENTS}
+    public = []
+    for e in entries:
+        ev = by_event[e["id"]]
+        raw_bytes, gzip_bytes = file_sizes(e["file"])
+        same_window = e["start"] == ev["start"] and e["end"] == ev["end"]
+        public.append({
+            "id": e["id"],
+            "file": e["file"],
+            "title": ev["title"],
+            "short": ev["short"],
+            "menu": ev["menu"],
+            "summary": ev["summary"],
+            "start": ev["start"] if same_window else e["start"],
+            "end": ev["end"] if same_window else e["end"],
+            "peak": ev["peak"] if same_window else e["peak"],
+            "n_days": e["n_days"],
+            "phases": ev["phases"] if same_window else e["phases"],
+            "bytes": raw_bytes,
+            "gzip_bytes": gzip_bytes,
+        })
+        print(f"  size {e['file']}: {raw_bytes} raw, {gzip_bytes} gzipped", flush=True)
     manifest = {
         "version": "1.11.0",
         "generated_for": "Polar Vortex Explorer historical 3D playback",
@@ -602,22 +640,7 @@ def write_manifest(entries: list[dict]) -> None:
             "variables": "hgt at 10 hPa, air at 10 hPa, air at 850 hPa",
             "note": "Event bundles are real reanalysis samples. The page fetches a bundle only after that event is selected.",
         },
-        "events": [
-            {
-                "id": e["id"],
-                "file": e["file"],
-                "title": e["title"],
-                "short": e["short"],
-                "summary": e["summary"],
-                "start": e["start"],
-                "end": e["end"],
-                "peak": e["peak"],
-                "n_days": e["n_days"],
-                "phases": e["phases"],
-                "bytes": e["bytes"],
-            }
-            for e in entries
-        ],
+        "events": public,
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -650,7 +673,7 @@ def main() -> None:
         by_id = {e["id"]: e for e in prev.get("events", [])}
         for e in entries:
             by_id[e["id"]] = {k: e[k] for k in (
-                "id", "file", "title", "short", "summary", "start", "end", "peak", "n_days", "phases", "bytes"
+                "id", "file", "title", "short", "menu", "summary", "start", "end", "peak", "n_days", "phases", "bytes"
             )}
         ordered = []
         for ev in EVENTS:

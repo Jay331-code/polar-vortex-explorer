@@ -1,4 +1,4 @@
-// v1.10.0 — Historical Polar Vortex Chart Mode (1958–2025)
+// v1.11.0 — Historical Polar Vortex Chart Mode (1958–2025)
 (function () {
   var START = "1958-01-01", END = "2025-12-31";
   var STORE = "pv110-hist";
@@ -429,6 +429,7 @@
     updateReadout();
     if (state.mode === "hist") buildChart();
     save();
+    emit();
   }
 
   function setMode(mode) {

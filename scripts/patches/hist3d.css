@@ -42,14 +42,30 @@
 #hist3dCard .hist-play-btns #hist3dPlay[aria-pressed="true"] { color: #38BDF8; border-color: #38BDF8; background: rgba(56,189,248,0.14); }
 #hist3dCard .hist-play-btns #hist3dSpeed { border-radius: 999px; min-width: 44px; }
 @media (max-width: 800px) {
-  .hist3d-layout { grid-template-columns: minmax(0, 1fr); }
-  .hist3d-scale { height: auto; }
+  .hist3d-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .hist3d-scale { height: auto; margin-top: 0; }
   .hist3d-scale-body { min-height: 0; flex-direction: column; }
   #hist3dScaleCanvas { width: 100%; height: 14px; }
   .hist3d-ticks { flex-direction: row; width: 100%; }
   .hist3d-stage { width: min(440px, 100%); }
 }
-@media (max-width: 1399px), (pointer: coarse) {
+/* Short landscape (iPad 1024×768): keep the selector, globe, readout, and scrubber in view. */
+@media (max-height: 820px) and (min-width: 801px) {
+  #hist3dCard { padding: 10px 16px 8px; margin-top: 12px; }
+  #hist3dCard > .desc, #hist3dCard .hist3d-caption { display: none; }
+  .hist3d-head h2 { margin-bottom: 4px; font-size: 18px; }
+  .hist3d-row, .hist3d-fields { margin-bottom: 6px; }
+  .hist3d-layout { gap: 8px; }
+  .hist3d-stage { width: min(480px, 100%); }
+  .hist3d-scale-body { min-height: 0; }
+  .hist3d-readout { margin-top: 6px; padding: 6px 10px; }
+  #hist3dCard .hist-playbar { margin-top: 6px; }
+  .hist3d-src { margin-top: 4px; }
+}
+@media (max-width: 1024px), (pointer: coarse) {
+  #hist3dEvent, .hist3d-fields .hist-pill, #hist3dCard .hist-play-btns button { min-height: 44px; min-width: 44px; }
+}
+@media (max-width: 1399px) {
   #hist3dEvent, .hist3d-fields .hist-pill, #hist3dCard .hist-play-btns button { min-height: 44px; }
 }
 html[data-theme="light"] .hist3d-readout, html[data-theme="light"] .hist3d-banner { background: rgba(255,255,255,0.86); }

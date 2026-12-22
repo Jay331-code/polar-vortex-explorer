@@ -21,9 +21,9 @@ def inject(html: str) -> str:
     js = (PATCHES / "hist110.js").read_text(encoding="utf-8")
     card = (PATCHES / "hist110_card.html").read_text(encoding="utf-8").rstrip() + "\n"
 
-    if "/* v1.10.0 Historical Polar Vortex Chart Mode */" in html:
+    if "Historical Polar Vortex Chart Mode */" in html:
         html = re.sub(
-            r"/\* v1\.10\.0 Historical Polar Vortex Chart Mode \*/.*?(?=</style>)",
+            r"/\* v1\.1[01]\.0 Historical Polar Vortex Chart Mode \*/.*?(?=/\* v1\.11\.0 Historical 3D|</style>)",
             css + "\n",
             html,
             count=1,
@@ -49,7 +49,7 @@ def inject(html: str) -> str:
         html = html.replace("</body>", block + "</body>", 1)
     else:
         html = re.sub(
-            r"<script>\n// v1\.10\.0 — Historical Polar Vortex Chart Mode \(1958–2025\).*?</script>\n",
+            r"<script>\n// v1\.1[01]\.0 — Historical Polar Vortex Chart Mode \(1958–2025\).*?</script>\n",
             block,
             html,
             count=1,

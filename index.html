@@ -940,7 +940,7 @@
 /* item 9: one-line caption under the SSW chance chart */
 #sswTrendNote { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* v1.10.0 Historical Polar Vortex Chart Mode */
+/* v1.11.0 Historical Polar Vortex Chart Mode */
 #windCard { overflow-x: hidden; max-width: 100%; min-width: 0; }
 .wind-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .wind-card-head h2 { margin: 0 0 8px; }
@@ -1074,14 +1074,30 @@ html[data-theme="light"] .hist-readout { background: rgba(255,255,255,0.86); }
 #hist3dCard .hist-play-btns #hist3dPlay[aria-pressed="true"] { color: #38BDF8; border-color: #38BDF8; background: rgba(56,189,248,0.14); }
 #hist3dCard .hist-play-btns #hist3dSpeed { border-radius: 999px; min-width: 44px; }
 @media (max-width: 800px) {
-  .hist3d-layout { grid-template-columns: minmax(0, 1fr); }
-  .hist3d-scale { height: auto; }
+  .hist3d-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .hist3d-scale { height: auto; margin-top: 0; }
   .hist3d-scale-body { min-height: 0; flex-direction: column; }
   #hist3dScaleCanvas { width: 100%; height: 14px; }
   .hist3d-ticks { flex-direction: row; width: 100%; }
   .hist3d-stage { width: min(440px, 100%); }
 }
-@media (max-width: 1399px), (pointer: coarse) {
+/* Short landscape (iPad 1024×768): keep the selector, globe, readout, and scrubber in view. */
+@media (max-height: 820px) and (min-width: 801px) {
+  #hist3dCard { padding: 10px 16px 8px; margin-top: 12px; }
+  #hist3dCard > .desc, #hist3dCard .hist3d-caption { display: none; }
+  .hist3d-head h2 { margin-bottom: 4px; font-size: 18px; }
+  .hist3d-row, .hist3d-fields { margin-bottom: 6px; }
+  .hist3d-layout { gap: 8px; }
+  .hist3d-stage { width: min(480px, 100%); }
+  .hist3d-scale-body { min-height: 0; }
+  .hist3d-readout { margin-top: 6px; padding: 6px 10px; }
+  #hist3dCard .hist-playbar { margin-top: 6px; }
+  .hist3d-src { margin-top: 4px; }
+}
+@media (max-width: 1024px), (pointer: coarse) {
+  #hist3dEvent, .hist3d-fields .hist-pill, #hist3dCard .hist-play-btns button { min-height: 44px; min-width: 44px; }
+}
+@media (max-width: 1399px) {
   #hist3dEvent, .hist3d-fields .hist-pill, #hist3dCard .hist-play-btns button { min-height: 44px; }
 }
 html[data-theme="light"] .hist3d-readout, html[data-theme="light"] .hist3d-banner { background: rgba(255,255,255,0.86); }
@@ -1268,7 +1284,7 @@ html[data-theme="light"] .hist3d-readout, html[data-theme="light"] .hist3d-banne
       </div>
     </section>
 
-                    <section class="card panel" id="hist3dCard" hidden>
+                        <section class="card panel" id="hist3dCard" hidden>
       <div class="hist3d-head">
         <h2>Historical vortex globe <span class="win-tag">On demand</span></h2>
       </div>
@@ -10898,7 +10914,7 @@ if (window.PVPage) PVPage.initChrome();
 })();
 </script>
 <script>
-// v1.10.0 — Historical Polar Vortex Chart Mode (1958–2025)
+// v1.11.0 — Historical Polar Vortex Chart Mode (1958–2025)
 (function () {
   var START = "1958-01-01", END = "2025-12-31";
   var STORE = "pv110-hist";
@@ -11329,6 +11345,7 @@ if (window.PVPage) PVPage.initChrome();
     updateReadout();
     if (state.mode === "hist") buildChart();
     save();
+    emit();
   }
 
   function setMode(mode) {
@@ -11515,7 +11532,7 @@ if (window.PVPage) PVPage.initChrome();
 })();
 
 </script>
-<script id="pv-hist3d-catalog" type="application/json">{"version":"1.11.0","generated_for":"Polar Vortex Explorer historical 3D playback","source":{"dataset":"NCEP/NCAR Reanalysis 1","provider":"NOAA Physical Sciences Laboratory","access":"OPeNDAP THREDDS daily averages","page":"https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html","base":"https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis.dailyavgs/pressure/","variables":"hgt at 10 hPa, air at 10 hPa, air at 850 hPa","note":"Event bundles are real reanalysis samples. The page fetches a bundle only after that event is selected."},"events":[{"id":"uri-2021","file":"uri-2021.json","title":"Jan 2021 SSW and Winter Storm Uri","short":"Jan 2021 Uri","summary":"Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 5 January 2021 and reached its easterly peak on 15 January, ahead of the cold pattern that became Winter Storm Uri.","start":"2020-12-28","end":"2021-02-10","peak":"2021-01-15","n_days":45,"phases":[{"start":"2020-12-28","end":"2021-01-04","label":"Pre-warming"},{"start":"2021-01-05","end":"2021-01-19","label":"SSW onset and reversal"},{"start":"2021-01-20","end":"2021-02-10","label":"Downstream cold"}],"bytes":873374},{"id":"ssw-2019","file":"ssw-2019.json","title":"Jan 2019 SSW and Midwest Freeze","short":"Jan 2019","summary":"Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 2 January 2019, peaked easterly on 10 January, and the Midwest freeze followed in late January.","start":"2018-12-22","end":"2019-02-04","peak":"2019-01-10","n_days":45,"phases":[{"start":"2018-12-22","end":"2019-01-01","label":"Pre-warming"},{"start":"2019-01-02","end":"2019-01-16","label":"SSW reversal"},{"start":"2019-01-17","end":"2019-02-04","label":"Midwest cold"}],"bytes":842099},{"id":"beast-2018","file":"beast-2018.json","title":"Feb 2018 Beast from the East Split","short":"Feb 2018 split","summary":"Vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 12 February 2018 and reached \u221223 m/s on 14 February. The Beast from the East followed in late February and early March.","start":"2018-01-28","end":"2018-03-13","peak":"2018-02-14","n_days":45,"phases":[{"start":"2018-01-28","end":"2018-02-11","label":"Pre-warming"},{"start":"2018-02-12","end":"2018-02-22","label":"Vortex split"},{"start":"2018-02-23","end":"2018-03-13","label":"Beast from the East"}],"bytes":809960},{"id":"pv-2014","file":"pv-2014.json","title":"Jan 2014 Polar Vortex Outbreak","short":"Jan 2014","summary":"Displaced polar vortex and the early-January 2014 North American cold outbreak. The 10 hPa 60\u00b0N zonal wind stayed westerly in this window; the cold came from the vortex shifting off the pole, which the height and temperature fields show.","start":"2013-12-20","end":"2014-02-02","peak":"2014-01-07","n_days":45,"phases":[{"start":"2013-12-20","end":"2014-01-02","label":"Pre-outbreak"},{"start":"2014-01-03","end":"2014-01-12","label":"Vortex displacement"},{"start":"2014-01-13","end":"2014-02-02","label":"Aftermath"}],"bytes":873353},{"id":"ssw-2009","file":"ssw-2009.json","title":"Jan 2009 Record SSW Split","short":"Jan 2009 split","summary":"Record vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 24 January 2009 and reached \u221229 m/s on 29 January.","start":"2009-01-08","end":"2009-02-21","peak":"2009-01-29","n_days":45,"phases":[{"start":"2009-01-08","end":"2009-01-23","label":"Pre-warming"},{"start":"2009-01-24","end":"2009-02-08","label":"Record split"},{"start":"2009-02-09","end":"2009-02-21","label":"Downstream"}],"bytes":804745},{"id":"arctic-1985","file":"arctic-1985.json","title":"Jan 1985 Arctic Outbreak","short":"Jan 1985","summary":"January 1985 Arctic outbreak over North America. A brief 10 hPa 60\u00b0N reversal occurred on 2\u20136 January; the severe surface cold followed around 20 January.","start":"1984-12-28","end":"1985-02-10","peak":"1985-01-20","n_days":45,"phases":[{"start":"1984-12-28","end":"1985-01-01","label":"Pre-event"},{"start":"1985-01-02","end":"1985-01-06","label":"Brief reversal"},{"start":"1985-01-07","end":"1985-01-25","label":"Arctic outbreak"},{"start":"1985-01-26","end":"1985-02-10","label":"Recovery"}],"bytes":897810},{"id":"arctic-1989","file":"arctic-1989.json","title":"Feb 1989 Arctic Outbreak","short":"Feb 1989","summary":"February 1989 Arctic outbreak, then a 10 hPa 60\u00b0N wind reversal on 22 February that peaked easterly on 25 February.","start":"1989-01-18","end":"1989-03-03","peak":"1989-02-25","n_days":45,"phases":[{"start":"1989-01-18","end":"1989-02-04","label":"Cold outbreak"},{"start":"1989-02-05","end":"1989-02-21","label":"Pre-warming"},{"start":"1989-02-22","end":"1989-03-03","label":"SSW reversal"}],"bytes":820854},{"id":"ssw-2006","file":"ssw-2006.json","title":"Jan 2006 Major SSW","short":"Jan 2006","summary":"Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on 21 January 2006 and reached \u221222 m/s on 26 January.","start":"2006-01-01","end":"2006-02-14","peak":"2006-01-26","n_days":45,"phases":[{"start":"2006-01-01","end":"2006-01-20","label":"Pre-warming"},{"start":"2006-01-21","end":"2006-02-07","label":"Major SSW"},{"start":"2006-02-08","end":"2006-02-14","label":"Downstream"}],"bytes":839102}]}</script>
+<script id="pv-hist3d-catalog" type="application/json">{"version":"1.11.0","generated_for":"Polar Vortex Explorer historical 3D playback","source":{"dataset":"NCEP/NCAR Reanalysis 1","provider":"NOAA Physical Sciences Laboratory","access":"OPeNDAP THREDDS daily averages","page":"https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html","base":"https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis.dailyavgs/pressure/","variables":"hgt at 10 hPa, air at 10 hPa, air at 850 hPa","note":"Event bundles are real reanalysis samples. The page fetches a bundle only after that event is selected."},"events":[{"id":"uri-2021","file":"uri-2021.json","title":"Jan 2021 SSW and Winter Storm Uri","short":"Jan 2021 Uri","menu":"Jan 2021 \u00b7 SSW & Winter Storm Uri","summary":"Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on Jan 5, 2021 and reached its easterly peak on Jan 15, 2021. Winter Storm Uri froze Texas from Feb 13 to Feb 17, 2021.","start":"2020-12-28","end":"2021-02-21","peak":"2021-01-15","n_days":56,"phases":[{"start":"2020-12-28","end":"2021-01-04","label":"Pre-warming"},{"start":"2021-01-05","end":"2021-01-19","label":"SSW onset and reversal"},{"start":"2021-01-20","end":"2021-02-12","label":"Downstream cold"},{"start":"2021-02-13","end":"2021-02-17","label":"Texas freeze"},{"start":"2021-02-18","end":"2021-02-21","label":"Recovery"}],"bytes":1074602,"gzip_bytes":813143},{"id":"ssw-2019","file":"ssw-2019.json","title":"Jan 2019 SSW and Midwest Freeze","short":"Jan 2019","menu":"Jan 2019 \u00b7 SSW & Midwest Freeze","summary":"Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on Jan 2, 2019, peaked easterly on Jan 10, 2019, and the Midwest freeze followed in late January.","start":"2018-12-22","end":"2019-02-04","peak":"2019-01-10","n_days":45,"phases":[{"start":"2018-12-22","end":"2019-01-01","label":"Pre-warming"},{"start":"2019-01-02","end":"2019-01-16","label":"SSW reversal"},{"start":"2019-01-17","end":"2019-02-04","label":"Midwest cold"}],"bytes":842099,"gzip_bytes":637167},{"id":"beast-2018","file":"beast-2018.json","title":"Feb 2018 Beast from the East Split","short":"Feb 2018 split","menu":"Feb 2018 \u00b7 Beast from the East Split","summary":"Vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on Feb 12, 2018 and reached \u221223 m/s on Feb 14, 2018. The Beast from the East followed in late February and early March.","start":"2018-01-28","end":"2018-03-13","peak":"2018-02-14","n_days":45,"phases":[{"start":"2018-01-28","end":"2018-02-11","label":"Pre-warming"},{"start":"2018-02-12","end":"2018-02-22","label":"Vortex split"},{"start":"2018-02-23","end":"2018-03-13","label":"Beast from the East"}],"bytes":809960,"gzip_bytes":612713},{"id":"pv-2014","file":"pv-2014.json","title":"Jan 2014 Polar Vortex Outbreak","short":"Jan 2014","menu":"Jan 2014 \u00b7 Polar Vortex Outbreak","summary":"Displaced polar vortex and the early-January 2014 North American cold outbreak. The 10 hPa 60\u00b0N zonal wind stayed westerly in this window; the cold came from the vortex shifting off the pole, which the height and temperature fields show.","start":"2013-12-20","end":"2014-02-02","peak":"2014-01-07","n_days":45,"phases":[{"start":"2013-12-20","end":"2014-01-02","label":"Pre-outbreak"},{"start":"2014-01-03","end":"2014-01-12","label":"Vortex displacement"},{"start":"2014-01-13","end":"2014-02-02","label":"Aftermath"}],"bytes":873353,"gzip_bytes":660801},{"id":"ssw-2009","file":"ssw-2009.json","title":"Jan 2009 Record SSW Split","short":"Jan 2009 split","menu":"Jan 2009 \u00b7 Record SSW Split","summary":"Record vortex-split sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on Jan 24, 2009 and reached \u221229 m/s on Jan 29, 2009.","start":"2009-01-08","end":"2009-02-21","peak":"2009-01-29","n_days":45,"phases":[{"start":"2009-01-08","end":"2009-01-23","label":"Pre-warming"},{"start":"2009-01-24","end":"2009-02-08","label":"Record split"},{"start":"2009-02-09","end":"2009-02-21","label":"Downstream"}],"bytes":804745,"gzip_bytes":608821},{"id":"arctic-1985","file":"arctic-1985.json","title":"Jan 1985 Arctic Outbreak","short":"Jan 1985","menu":"Jan 1985 \u00b7 Arctic Outbreak","summary":"Jan 1985 Arctic outbreak over North America. A brief 10 hPa 60\u00b0N reversal occurred on Jan 2\u20136, 1985; the severe surface cold followed around Jan 20, 1985.","start":"1984-12-28","end":"1985-02-10","peak":"1985-01-20","n_days":45,"phases":[{"start":"1984-12-28","end":"1985-01-01","label":"Pre-event"},{"start":"1985-01-02","end":"1985-01-06","label":"Brief reversal"},{"start":"1985-01-07","end":"1985-01-25","label":"Arctic outbreak"},{"start":"1985-01-26","end":"1985-02-10","label":"Recovery"}],"bytes":897810,"gzip_bytes":679364},{"id":"arctic-1989","file":"arctic-1989.json","title":"Feb 1989 Arctic Outbreak","short":"Feb 1989","menu":"Feb 1989 \u00b7 Arctic Outbreak","summary":"Feb 1989 Arctic outbreak, then a 10 hPa 60\u00b0N wind reversal on Feb 22, 1989 that peaked easterly on Feb 25, 1989.","start":"1989-01-18","end":"1989-03-03","peak":"1989-02-25","n_days":45,"phases":[{"start":"1989-01-18","end":"1989-02-04","label":"Cold outbreak"},{"start":"1989-02-05","end":"1989-02-21","label":"Pre-warming"},{"start":"1989-02-22","end":"1989-03-03","label":"SSW reversal"}],"bytes":820854,"gzip_bytes":621012},{"id":"ssw-2006","file":"ssw-2006.json","title":"Jan 2006 Major SSW","short":"Jan 2006","menu":"Jan 2006 \u00b7 Major SSW","summary":"Major sudden stratospheric warming. The 10 hPa 60\u00b0N wind reversed on Jan 21, 2006 and reached \u221222 m/s on Jan 26, 2006.","start":"2006-01-01","end":"2006-02-14","peak":"2006-01-26","n_days":45,"phases":[{"start":"2006-01-01","end":"2006-01-20","label":"Pre-warming"},{"start":"2006-01-21","end":"2006-02-07","label":"Major SSW"},{"start":"2006-02-08","end":"2006-02-14","label":"Downstream"}],"bytes":839102,"gzip_bytes":634939}]}</script>
 <script>
 // v1.11.0 — on-demand 3D playback of real Reanalysis 1 polar-vortex events.
 // Bundles live in data/historical-3d/ and are fetched only after an event is chosen.
@@ -11585,8 +11602,10 @@ if (window.PVPage) PVPage.initChrome();
   var byId = {};
   catalog.forEach(function (ev) { byId[ev.id] = ev; });
 
+  var STORE = "pv111-hist3d";
   var field = "t10";
   var speed = 1;
+  var loadGen = 0;
   var playing = false;
   var playTimer = null;
   var loaded = null;
@@ -11730,8 +11749,12 @@ if (window.PVPage) PVPage.initChrome();
 
   function scaleSpec() {
     var enc = loaded && loaded.fields;
-    if (field === "hgt10" && enc && enc.hgt10) {
-      return { min: enc.hgt10.p01, max: enc.hgt10.p99, stops: TMP_STOPS, kind: "hgt", title: "Height" };
+    if (field === "hgt10") {
+      var h = enc && enc.hgt10;
+      var min = h && isFinite(h.p01) ? h.p01 : 28000;
+      var max = h && isFinite(h.p99) ? h.p99 : 32000;
+      if (!(max > min)) { min = 28000; max = 32000; }
+      return { min: min, max: max, stops: TMP_STOPS, kind: "hgt", title: "Height" };
     }
     if (field === "t850") {
       return { min: -20, max: 20, stops: DIVERGE_STOPS, kind: "anom", title: "Cold air" };
@@ -12051,8 +12074,10 @@ if (window.PVPage) PVPage.initChrome();
       else valueEl.textContent = "60–90°N cold air " + fmtDeltaC(capMean(arr));
     }
     if (cap) {
-      cap.textContent = loaded.summary || "";
+      var meta = byId[loaded.id];
+      cap.textContent = (meta && meta.summary) || loaded.summary || "";
     }
+    persist();
     var src = $("hist3dSrc");
     if (src) {
       src.innerHTML = "Source: <a href=\"https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html\">NOAA PSL NCEP/NCAR Reanalysis 1</a> daily means, " +
@@ -12080,10 +12105,18 @@ if (window.PVPage) PVPage.initChrome();
     syncChrome();
   }
 
+  function nearestIndex() {
+    if (!loaded) return 0;
+    var iso = shownDate || "";
+    if (!iso || iso <= loaded.dates[0]) return 0;
+    if (iso >= loaded.dates[loaded.dates.length - 1]) return loaded.dates.length - 1;
+    var i = loaded.dates.indexOf(iso);
+    return i >= 0 ? i : 0;
+  }
+
   function step(dir) {
     if (!loaded) return;
-    var i = inRange ? frame : (dir > 0 ? -1 : loaded.dates.length);
-    var j = i + dir;
+    var j = inRange ? frame + dir : nearestIndex();
     if (j < 0 || j >= loaded.dates.length) { stopLocal(); return; }
     inRange = true;
     frame = j;
@@ -12098,9 +12131,9 @@ if (window.PVPage) PVPage.initChrome();
     if (window.PVHist && PVHist.pause) PVHist.pause();
     if (reduced()) { step(1); return; }
     if (!inRange) {
-      frame = 0;
+      frame = nearestIndex();
       inRange = true;
-      shownDate = loaded.dates[0];
+      shownDate = loaded.dates[frame];
       if (window.PVHist) PVHist.setDate(shownDate, "hist3d");
     }
     playing = true;
@@ -12126,8 +12159,30 @@ if (window.PVPage) PVPage.initChrome();
     return new Response(stream).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
   }
 
+  function assertEvent(doc) {
+    if (!doc || !doc.grid || !Array.isArray(doc.dates) || !Array.isArray(doc.order) || !doc.fields) {
+      throw new Error("Event file is missing its grid or dates.");
+    }
+    if (typeof doc.n_days === "number" && doc.dates.length !== doc.n_days) {
+      throw new Error("Event file day count does not match its dates.");
+    }
+    var i;
+    for (i = 0; i < doc.order.length; i++) {
+      var enc = doc.fields[doc.order[i]];
+      if (!enc || !isFinite(enc.offset) || !isFinite(enc.scale) || enc.scale < 0) {
+        throw new Error("Event file is missing a scale for " + doc.order[i] + ".");
+      }
+    }
+    var height = doc.fields.hgt10;
+    if (height && isFinite(height.p01) && isFinite(height.p99) && !(height.p99 > height.p01)) {
+      throw new Error("Event file height scale is empty.");
+    }
+  }
+
   function decode(doc) {
+    assertEvent(doc);
     var nlat = doc.grid.nlat, nlon = doc.grid.nlon, n = doc.dates.length, N = nlat * nlon;
+    if (!nlat || !nlon || !n) return Promise.reject(new Error("Event file grid is empty."));
     return gunzip(b64ToU8(doc.payload)).then(function (raw) {
       var need = doc.order.length * n * N;
       if (raw.length !== need) throw new Error("Event file is incomplete.");
@@ -12180,30 +12235,53 @@ if (window.PVPage) PVPage.initChrome();
       })
       .catch(function (err) {
         delete inflight[id];
-        banner(err && err.message ? err.message : "Could not load this event.");
         throw err;
       });
     return inflight[id];
   }
 
-  function selectEvent(id) {
+  function readStore() {
+    try {
+      var raw = sessionStorage.getItem(STORE);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function persist() {
+    try {
+      if (!loaded) return;
+      sessionStorage.setItem(STORE, JSON.stringify({
+        id: loaded.id,
+        date: inRange ? loaded.dates[frame] : (shownDate || loaded.dates[frame]),
+        field: field
+      }));
+    } catch (e) {}
+  }
+  function clearPersist() {
+    try { sessionStorage.removeItem(STORE); } catch (e) {}
+  }
+
+  function selectEvent(id, preferDate) {
     var sel = $("hist3dEvent");
+    var token = ++loadGen;
     if (sel && sel.value !== id) sel.value = id || "";
     if (!id) {
       stopLocal();
       loaded = null;
       inRange = false;
       texKey = "";
+      clearPersist();
       syncChrome();
       redraw(true);
       return;
     }
     loadEvent(id).then(function (ev) {
+      if (token !== loadGen) return;
       if (($("hist3dEvent") || {}).value !== id) return;
       stopLocal();
       loaded = ev;
       var snap = window.PVHist ? PVHist.get() : null;
-      var date = snap && snap.date >= ev.start && snap.date <= ev.end ? snap.date : ev.peak || ev.start;
+      var prefer = preferDate && preferDate >= ev.start && preferDate <= ev.end ? preferDate : "";
+      var date = prefer || (snap && snap.date >= ev.start && snap.date <= ev.end ? snap.date : (ev.peak || ev.start));
       if (window.PVHist) PVHist.showRange(ev.start, ev.end, date, "hist3d");
       shownDate = date;
       frame = Math.max(0, ev.dates.indexOf(date));
@@ -12211,7 +12289,20 @@ if (window.PVPage) PVPage.initChrome();
       texKey = "";
       syncChrome();
       redraw(true);
-    }).catch(function () {});
+    }).catch(function (err) {
+      if (token !== loadGen) return;
+      if (sel) sel.value = loaded ? loaded.id : "";
+      banner(err && err.message ? err.message : "Could not load this event.");
+    });
+  }
+
+  function restoreEvent() {
+    var snap = window.PVHist && PVHist.get();
+    if (!snap || snap.mode !== "hist" || loaded) return;
+    var saved = readStore();
+    if (!saved || !saved.id || !byId[saved.id]) return;
+    if (saved.field === "t10" || saved.field === "hgt10" || saved.field === "t850") field = saved.field;
+    selectEvent(saved.id, saved.date || snap.date);
   }
 
   function onHist(snap) {
@@ -12220,7 +12311,10 @@ if (window.PVPage) PVPage.initChrome();
     var wasHidden = card.hidden;
     card.hidden = !hist;
     if (!hist) { stopLocal(); return; }
-    if (wasHidden) requestAnimationFrame(fit);
+    if (wasHidden) {
+      requestAnimationFrame(fit);
+      if (!loaded) restoreEvent();
+    }
     if (snap.playing && playing) stopLocal();
     if (snap.source === "hist3d") return;
     if (loaded) applyDate(snap.date, true);
@@ -12233,7 +12327,7 @@ if (window.PVPage) PVPage.initChrome();
     catalog.forEach(function (ev) {
       var opt = document.createElement("option");
       opt.value = ev.id;
-      opt.textContent = ev.short + " · " + ev.title;
+      opt.textContent = ev.menu || ev.title;
       sel.appendChild(opt);
     });
   }
@@ -12323,7 +12417,7 @@ if (window.PVPage) PVPage.initChrome();
     }
     ["btnUnitMph", "btnUnitMs"].forEach(function (id) {
       var b = $(id);
-      if (b) b.addEventListener("click", function () { texKey = ""; });
+      if (b) b.addEventListener("click", function () { persist(); texKey = ""; });
     });
     var themeObs = new MutationObserver(function () { redraw(false); });
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -12335,6 +12429,7 @@ if (window.PVPage) PVPage.initChrome();
   else bind();
 })();
 </script>
+
 
 
 
