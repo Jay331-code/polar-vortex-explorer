@@ -3,13 +3,14 @@
         <h2>Wind at 60°N, 10 hPa <span class="win-tag" id="windWinTag">16 days</span></h2>
         <div class="hist-mode-toggle" role="group" aria-label="Wind chart mode">
           <button type="button" id="btnWindLive" aria-pressed="true"><span class="lbl-full">Live (16 days)</span><span class="lbl-short">Live</span></button>
-          <button type="button" id="btnWindHist" aria-pressed="false"><span class="lbl-full">Historical (1958–2025)</span><span class="lbl-short">Historical</span></button>
+          <button type="button" id="btnWindHist" aria-pressed="false"><span class="lbl-full">Historical (1958–present)</span><span class="lbl-short">Historical</span></button>
         </div>
       </div>
       <p class="desc one" id="windLiveDesc">West-to-east wind around the Arctic, 19 miles up. Below 0 means the winds have reversed.</p>
       <div class="chart-box" id="windLiveBox"><canvas id="windChart"></canvas></div>
       <div id="windHistPanel">
-        <p class="desc one">Daily 60°N 10 hPa west-to-east wind from NOAA/NCEP–NCAR Reanalysis 1, 1958–2025. Winter reversals (Nov–Apr) are marked REVERSAL; May–Oct easterlies are the usual summer flow.</p>
+        <p class="desc one" id="windHistDesc">Daily 60°N 10 hPa west-to-east wind. NOAA/NCEP–NCAR Reanalysis 1 covers 1958–2025. From January 2026 the series continues with NASA Ozone Watch, and the line turns dashed after Mar 17, 2026. Winter reversals (Nov–Apr) are marked REVERSAL; May–Oct easterlies are the usual summer flow.</p>
+        <p class="hist-legend" id="histLegend"><span class="hist-legend-item"><span class="swatch swatch-r1" aria-hidden="true"></span> <span id="histLegendSolid">Solid through Mar 17, 2026</span></span> <span class="hist-legend-dash"><span class="swatch swatch-nasa" aria-hidden="true"></span> Dashed after</span> <span id="histLegendDash">NASA Ozone Watch: MERRA-2 through Nov 30, GEOS FP from Dec 1</span></p>
         <div class="hist-controls">
           <div class="hist-row">
             <label class="hist-season-lbl" for="histSeason">Winter Season</label>
@@ -18,11 +19,11 @@
             <button type="button" class="hist-pill" id="histPreset-year" aria-pressed="false">Full Year</button>
             <button type="button" class="hist-pill" id="histPreset-custom" aria-pressed="false">Custom</button>
             <div class="hist-custom" id="histCustom">
-              <label>From <input type="date" id="histFrom" min="1958-01-01" max="2025-12-31" value="2024-11-01"></label>
-              <label>To <input type="date" id="histTo" min="1958-01-01" max="2025-12-31" value="2025-04-30"></label>
+              <label>From <input type="date" id="histFrom" min="1958-01-01" max="2030-12-31" value="2024-11-01"></label>
+              <label>To <input type="date" id="histTo" min="1958-01-01" max="2030-12-31" value="2025-04-30"></label>
             </div>
           </div>
-          <div class="hist-row">
+          <div class="hist-row hist-ssw-row">
             <span class="hist-ssw-label">MAJOR SSW REVERSALS</span>
             <button type="button" class="hist-ssw-pill" id="ssw2009" title="Jump to Jan 29, 2009 peak reversal" aria-label="Jump to Jan 29, 2009 peak reversal" aria-pressed="false">Jan 2009</button>
             <button type="button" class="hist-ssw-pill" id="ssw2018" title="Jump to Feb 14, 2018 peak reversal" aria-label="Jump to Feb 14, 2018 peak reversal" aria-pressed="false">Feb 2018</button>
@@ -31,11 +32,12 @@
             <button type="button" class="hist-ssw-pill" id="ssw2023" title="Jump to Feb 28, 2023 peak reversal" aria-label="Jump to Feb 28, 2023 peak reversal" aria-pressed="false">Feb 2023</button>
           </div>
         </div>
-        <div class="chart-box" id="windHistBox"><canvas id="windHistChart" aria-label="Historical 60°N 10 hPa wind, 1958–2025"></canvas></div>
+        <div class="chart-box" id="windHistBox"><canvas id="windHistChart" aria-label="Historical 60°N 10 hPa wind, Reanalysis 1 through 2025 then NASA Ozone Watch"></canvas></div>
         <div class="hist-readout" id="histReadout" aria-live="polite">
           <span class="hist-date" id="histDate"></span>
           <span class="hist-wind" id="histWind"></span>
           <span class="hist-status" id="histStatus"></span>
+          <span class="hist-source" id="histSource"></span>
           <span class="hist-delta" id="histDelta"></span>
         </div>
         <div class="hist-playbar">

@@ -47,6 +47,10 @@ jobs:
     - name: Install Python dependencies
       run: pip install -r scripts/requirements.txt
 
+    - name: Fetch NASA Ozone Watch 60N wind
+      continue-on-error: true
+      run: python3 scripts/fetch_ozonewatch_wind.py
+
     - name: Fetch datasets
       run: |
         ARGS=""
@@ -58,7 +62,7 @@ jobs:
         fi
         python3 scripts/refresh_all.py $ARGS
 
-    - name: Build v1.9.0 HTML
+    - name: Build v1.12.0 HTML
       run: python3 scripts/build_v190.py
 
     - uses: actions/configure-pages@v5

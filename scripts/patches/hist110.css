@@ -1,4 +1,4 @@
-/* v1.11.0 Historical Polar Vortex Chart Mode */
+/* v1.12.0 Historical Polar Vortex Chart Mode */
 #windCard { overflow-x: hidden; max-width: 100%; min-width: 0; }
 .wind-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .wind-card-head h2 { margin: 0 0 8px; }
@@ -30,6 +30,9 @@
 }
 .hist-pill[aria-pressed="true"] {
   color: var(--text); border-color: #38BDF8; background: rgba(56,189,248,0.14);
+}
+.hist-pill:disabled {
+  opacity: 0.45; cursor: not-allowed; color: var(--muted);
 }
 .hist-ssw-label { font: 600 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .hist-ssw-pill.is-on, .hist-ssw-pill[aria-pressed="true"] {
@@ -82,8 +85,25 @@ html[data-theme="light"] .hist-custom input[type="date"] { color-scheme: light; 
   .hist-mode-toggle .lbl-full { display: none; }
   .hist-mode-toggle .lbl-short { display: inline; }
   .hist-readout { flex-direction: column; align-items: flex-start; }
+  .hist-ssw-label { flex: 1 0 100%; width: 100%; }
 }
 @media (max-width: 1399px), (pointer: coarse) {
   .hist-mode-toggle button, .hist-pill, .hist-ssw-pill, .hist-play-btns button { min-height: 40px; }
 }
 html[data-theme="light"] .hist-readout { background: rgba(255,255,255,0.86); }
+.hist-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 1.4; min-width: 0;
+}
+.hist-legend .swatch {
+  width: 22px; height: 0; border-top: 2px solid #38BDF8; display: inline-block; flex: none;
+}
+.hist-legend .swatch-nasa { border-top-style: dashed; }
+.hist-legend-item, .hist-legend-dash {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.hist-source {
+  font: 600 12px/1.35 var(--mono); color: var(--muted); min-width: 0; overflow-wrap: anywhere;
+}
+.hist-source.is-nasa { color: #d6c7ff; }
+html[data-theme="light"] .hist-source.is-nasa { color: #5b4b8a; }

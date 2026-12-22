@@ -6,6 +6,7 @@ node_modules/
 data/*
 !data/historical-3d/
 !data/historical-3d/**
+!data/current_season_ozonewatch.json
 dist/
 __pycache__/
 *.pyc
