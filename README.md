@@ -1,4 +1,4 @@
-# Polar Vortex Explorer v1.11.0
+# Polar Vortex Explorer v1.12.0
 
 Standalone **Polar Vortex Explorer** with a twice-daily **GitHub Actions** data refresh (NOAA GFS/GEFS + ECMWF IFS/AIFS open data) and **GitHub Pages** deploy from `dist/` (no huge HTML commits on `main`).
 
@@ -11,7 +11,9 @@ Standalone **Polar Vortex Explorer** with a twice-daily **GitHub Actions** data 
 | `scripts/build_v190.py` | Bakes fresh data into **`dist/index.html`** (and can update root `index.html` when run locally) |
 | `scripts/fetch_*.py` | Per-dataset NOAA/ECMWF byte-range fetchers |
 | `scripts/fetch_historical_r1.py` | One-time 1958–2025 R1 60°N 10 hPa u-wind series |
-| `sources/historical_60n_10hpa_1958-2025.json` | Static historical zonal-mean u (u-only) |
+| `sources/historical_60n_10hpa_1958-2025.json` | Frozen NCEP/NCAR Reanalysis 1 archive (not updated) |
+| `scripts/fetch_ozonewatch_wind.py` | NASA Ozone Watch daily 60°N 10 hPa wind from 2026-01-01 |
+| `data/current_season_ozonewatch.json` | MERRA-2 / GEOS FP analysis days, kept if a fetch fails |
 | `scripts/build_historical_3d.py` | One-time real R1 grids for eight historical 3D events |
 | `data/historical-3d/` | Lazy-loaded event bundles and `manifest.json` |
 | `scripts/requirements.txt` | Python deps (`eccodes`, `numpy`, `requests`) |
@@ -27,10 +29,18 @@ python3 scripts/refresh_all.py              # all 6 datasets
 python3 scripts/refresh_all.py --skip-accuracy   # afternoon-style run
 
 python3 scripts/fetch_historical_r1.py   # once, if the historical JSON is missing
+python3 scripts/fetch_ozonewatch_wind.py  # NASA Ozone Watch; keeps the previous file if NASA is down
 python3 scripts/build_v190.py
 python3 -m http.server 8080
 # open http://localhost:8080/dist/
 ```
+
+## v1.12.0 behavior
+
+- **NASA Ozone Watch daily wind** extends Historical Chart Mode past the frozen Reanalysis 1 archive, which ends 2025-12-31. That archive file is not modified.
+- Season files are `u60n_10_{July year}_merra2.txt` (2025 covers March–June 2026; 2026 covers the current winter). Forecast leads in those files are dropped.
+- The chart line is dashed after **Mar 17, 2026**, with a marker on that date. Scrubbing a later day names **MERRA-2 / GEOS FP · NASA Ozone Watch**.
+- An Ozone Watch outage keeps `data/current_season_ozonewatch.json` and does not fail the GFS/ECMWF refresh.
 
 ## v1.11.0 behavior
 

@@ -1,4 +1,4 @@
-/* v1.11.0 Historical Polar Vortex Chart Mode */
+/* v1.12.0 Historical Polar Vortex Chart Mode */
 #windCard { overflow-x: hidden; max-width: 100%; min-width: 0; }
 .wind-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .wind-card-head h2 { margin: 0 0 8px; }
@@ -87,3 +87,16 @@ html[data-theme="light"] .hist-custom input[type="date"] { color-scheme: light; 
   .hist-mode-toggle button, .hist-pill, .hist-ssw-pill, .hist-play-btns button { min-height: 40px; }
 }
 html[data-theme="light"] .hist-readout { background: rgba(255,255,255,0.86); }
+.hist-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 1.4; min-width: 0;
+}
+.hist-legend .swatch {
+  width: 22px; height: 0; border-top: 2px solid #38BDF8; display: inline-block; flex: none;
+}
+.hist-legend .swatch-nasa { border-top-style: dashed; }
+.hist-source {
+  font: 600 12px/1.35 var(--mono); color: var(--muted); min-width: 0; overflow-wrap: anywhere;
+}
+.hist-source.is-nasa { color: #d6c7ff; }
+html[data-theme="light"] .hist-source.is-nasa { color: #5b4b8a; }

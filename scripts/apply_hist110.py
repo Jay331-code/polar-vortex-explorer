@@ -16,6 +16,25 @@ OLD_CARD = """    <section class="card panel">
     </section>"""
 
 
+ABOUT_OLD = (
+    "so values differ slightly from ERA5 (Europe's flagship historical weather archive). "
+)
+ABOUT_NEW = (
+    ABOUT_OLD
+    + "Days after December 31, 2025 on this historical wind chart continue with "
+    + "<strong>NASA Ozone Watch MERRA-2 / GEOS FP</strong> (free, no API key). "
+    + "The March 17, 2026 marker is the NCEP Reanalysis 1 cutoff; the frozen 1958–2025 archive file is not changed. "
+)
+
+
+def bump_visible_version(html: str) -> str:
+    html = html.replace("Polar Vortex Explorer v1.11.0", "Polar Vortex Explorer v1.12.0")
+    html = html.replace("Polar Vortex Explorer · v1.11.0", "Polar Vortex Explorer · v1.12.0")
+    html = html.replace("Polar Vortex Explorer v1.10.0", "Polar Vortex Explorer v1.12.0")
+    html = html.replace("Polar Vortex Explorer · v1.10.0", "Polar Vortex Explorer · v1.12.0")
+    return html
+
+
 def inject(html: str) -> str:
     css = (PATCHES / "hist110.css").read_text(encoding="utf-8")
     js = (PATCHES / "hist110.js").read_text(encoding="utf-8")
@@ -23,7 +42,7 @@ def inject(html: str) -> str:
 
     if "Historical Polar Vortex Chart Mode */" in html:
         html = re.sub(
-            r"/\* v1\.1[01]\.0 Historical Polar Vortex Chart Mode \*/.*?(?=/\* v1\.11\.0 Historical 3D|</style>)",
+            r"/\* v1\.1[0-9]\.[0-9]+ Historical Polar Vortex Chart Mode \*/.*?(?=/\* v1\.11\.0 Historical 3D|</style>)",
             css + "\n",
             html,
             count=1,
@@ -32,30 +51,47 @@ def inject(html: str) -> str:
     else:
         html = html.replace("</style>", css + "\n</style>", 1)
 
-    if 'id="windCard"' not in html:
+    card_start = html.find('<section class="card panel" id="windCard">')
+    if card_start >= 0:
+        card_end = html.find("</section>", card_start)
+        if card_end < 0:
+            raise SystemExit("windCard section is not closed")
+        card_end += len("</section>")
+        html = html[:card_start] + card.rstrip() + html[card_end:]
+    else:
         if OLD_CARD not in html:
             raise SystemExit("wind chart card markup not found")
         html = html.replace(OLD_CARD, card, 1)
 
+    if 'id="pv-ozone"' not in html:
+        html = html.replace(
+            '<script id="pv-hist"',
+            '<script id="pv-ozone" type="application/json">{}</script>\n<script id="pv-hist"',
+            1,
+        )
+
     if 'id="pv-hist"' not in html:
         html = html.replace(
             '<script id="pv-data"',
+            '<script id="pv-ozone" type="application/json">{}</script>\n'
             '<script id="pv-hist" type="application/json">{}</script>\n<script id="pv-data"',
             1,
         )
 
     block = "<script>\n" + js + "\n</script>\n"
-    if "Historical Polar Vortex Chart Mode (1958–2025)" not in html:
+    if "Historical Polar Vortex Chart Mode" not in html:
         html = html.replace("</body>", block + "</body>", 1)
     else:
         html = re.sub(
-            r"<script>\n// v1\.1[01]\.0 — Historical Polar Vortex Chart Mode \(1958–2025\).*?</script>\n",
+            r"<script>\n// v1\.1[0-9]\.[0-9]+ — Historical Polar Vortex Chart Mode.*?</script>\n",
             block,
             html,
             count=1,
             flags=re.S,
         )
-    return html
+    if "NASA Ozone Watch MERRA-2 / GEOS FP" not in html and ABOUT_OLD in html:
+        html = html.replace(ABOUT_OLD, ABOUT_NEW, 1)
+    return bump_visible_version(html)
 
 
 def main() -> None:

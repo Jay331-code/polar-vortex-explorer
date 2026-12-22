@@ -1,6 +1,9 @@
-// v1.11.0 — Historical Polar Vortex Chart Mode (1958–2025)
+// v1.12.0 — Historical Polar Vortex Chart Mode (1958–2025 + NASA Ozone Watch)
 (function () {
-  var START = "1958-01-01", END = "2025-12-31";
+  var START = "1958-01-01";
+  var R1_END = "2025-12-31";
+  var HANDOFF = "2026-03-17";
+  var END = R1_END;
   var STORE = "pv110-hist";
   var MPH = (window.PVU && PVU.F) || 2.23694;
   var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -34,10 +37,22 @@
   function isWinterMonth(m) { return m === 11 || m === 12 || m <= 4; }
   function isUS() { return !window.PVU || !!PVU.mph; }
   function unit() { return isUS() ? "mph" : "m/s"; }
-  function conv(u) { return isUS() ? u * MPH : u; }
+  function conv(u) {
+    if (u == null || !isFinite(u)) return null;
+    return isUS() ? u * MPH : u;
+  }
   function fmtWind(u) {
-    var x = conv(u), s = Math.abs(x).toFixed(1);
+    var x = conv(u);
+    if (x == null) return "—";
+    var s = Math.abs(x).toFixed(1);
     return (x < 0 && +s !== 0 ? "-" : "") + s + " " + unit();
+  }
+  function sourceLabel(ds) {
+    if (!ds) return "";
+    if (ds <= R1_END) return "NCEP/NCAR Reanalysis 1";
+    if (ds > HANDOFF) return "MERRA-2 / GEOS FP · NASA Ozone Watch";
+    if (ds > R1_END) return "MERRA-2 · NASA Ozone Watch";
+    return "";
   }
   function light() { return document.documentElement.getAttribute("data-theme") === "light"; }
   function reduced() {
@@ -50,14 +65,42 @@
   try { HIST = JSON.parse(histEl.textContent); PV = JSON.parse(pvEl.textContent); }
   catch (e) { return; }
   if (!HIST || !Array.isArray(HIST.u_ms) || HIST.u_ms.length !== HIST.n_days) return;
+  if (HIST.end) R1_END = HIST.end;
 
-  var U = HIST.u_ms;
+  var OZ = null;
+  var ozEl = $("pv-ozone");
+  if (ozEl && ozEl.textContent && ozEl.textContent.trim() && ozEl.textContent.trim() !== "{}") {
+    try {
+      var parsedOz = JSON.parse(ozEl.textContent);
+      if (parsedOz && Array.isArray(parsedOz.u_ms) && parsedOz.start && parsedOz.end && parsedOz.u_ms.length === parsedOz.n_days) {
+        OZ = parsedOz;
+      }
+    } catch (e) { OZ = null; }
+  }
+
+  var U = HIST.u_ms.slice();
+  if (OZ && OZ.end > R1_END) {
+    var oz0 = dayIndex(OZ.start);
+    var r1Last = dayIndex(R1_END);
+    var appendFrom = 0;
+    if (oz0 <= r1Last) appendFrom = r1Last - oz0 + 1;
+    else if (oz0 > r1Last + 1) {
+      for (var gap = r1Last + 1; gap < oz0; gap++) U.push(null);
+    }
+    for (var k = appendFrom; k < OZ.u_ms.length; k++) {
+      var ozv = OZ.u_ms[k];
+      U.push(typeof ozv === "number" && isFinite(ozv) ? ozv : null);
+    }
+    if (U.length === dayIndex(OZ.end) + 1) END = OZ.end;
+    else { U = HIST.u_ms.slice(); END = R1_END; OZ = null; }
+  }
+
   var CLIMO = PV.climo || {};
   var byMmdd = {};
   (function () {
-    for (var i = 0; i < U.length; i++) {
+    for (var i = 0; i < HIST.u_ms.length; i++) {
       var ds = dateAt(i), key = ds.slice(5);
-      (byMmdd[key] || (byMmdd[key] = [])).push(U[i]);
+      (byMmdd[key] || (byMmdd[key] = [])).push(HIST.u_ms[i]);
     }
   })();
 
@@ -126,7 +169,10 @@
     var sel = $("histSeason");
     if (!sel) return;
     sel.innerHTML = "";
-    for (var y = 2024; y >= 1958; y--) {
+    var endY = +END.slice(0, 4), endM = +END.slice(5, 7);
+    var latest = endM >= 11 ? endY : endY - 1;
+    var maxY = OZ ? Math.max(2024, latest) : 2024;
+    for (var y = maxY; y >= 1958; y--) {
       var opt = document.createElement("option");
       opt.value = String(y);
       opt.textContent = y + "–" + String(y + 1).slice(2) + " Winter · Nov–Apr";
@@ -137,8 +183,8 @@
   function syncInputs() {
     var from = $("histFrom"), to = $("histTo"), sel = $("histSeason");
     if (sel) sel.value = String(state.season);
-    if (from) { from.value = state.from; from.setAttribute("value", state.from); }
-    if (to) { to.value = state.to; to.setAttribute("value", state.to); }
+    if (from) { from.min = START; from.max = END; from.value = state.from; from.setAttribute("value", state.from); }
+    if (to) { to.min = START; to.max = END; to.value = state.to; to.setAttribute("value", state.to); }
     var custom = $("histCustom");
     if (custom) custom.classList.toggle("is-on", state.preset === "custom");
     ["winter", "year", "custom"].forEach(function (p) {
@@ -186,31 +232,40 @@
 
   function updateReadout() {
     var i = dayIndex(state.date), u = U[i], m = +state.date.slice(5, 7);
+    var has = u != null && isFinite(u);
     var d = new Date(parseYmd(state.date));
     var dateTxt = DAYS[d.getUTCDay()] + " " + MON[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
     var winter = isWinterMonth(m);
-    var reversal = winter && u < 0;
-    var easterly = !winter && u < 0;
+    var reversal = has && winter && u < 0;
+    var easterly = has && !winter && u < 0;
     var windEl = $("histWind"), pill = $("histStatus"), dateEl = $("histDate"), deltaEl = $("histDelta");
+    var srcEl = $("histSource");
     if (dateEl) dateEl.textContent = dateTxt;
     if (windEl) {
-      windEl.textContent = fmtWind(u);
+      windEl.textContent = has ? fmtWind(u) : "—";
       windEl.classList.toggle("is-reversal", reversal);
     }
     if (pill) {
       pill.className = "hist-status";
-      if (reversal) { pill.textContent = "REVERSAL"; pill.classList.add("is-reversal"); }
+      if (!has) { pill.textContent = "NO DATA"; }
+      else if (reversal) { pill.textContent = "REVERSAL"; pill.classList.add("is-reversal"); }
       else if (easterly) { pill.textContent = "EASTERLY"; pill.classList.add("is-easterly"); }
       else { pill.textContent = u < 0 ? "EASTERLY" : "WESTERLY"; pill.classList.add(u < 0 ? "is-easterly" : "is-westerly"); }
     }
+    if (srcEl) {
+      var lab = sourceLabel(state.date);
+      srcEl.textContent = lab;
+      srcEl.classList.toggle("is-nasa", lab.indexOf("NASA") !== -1);
+    }
     var c = CLIMO[state.date.slice(5)];
     var bits = [];
-    if (c && typeof c.mean === "number") {
+    if (!has) bits.push("No daily value");
+    else if (c && typeof c.mean === "number") {
       var du = u - c.mean, ad = Math.abs(conv(du)).toFixed(1);
       if (+ad === 0) bits.push("near the 1958–2025 normal");
       else bits.push(ad + " " + unit() + (du < 0 ? " below" : " above") + " the 1958–2025 normal");
     }
-    var pr = percentile(u, state.date.slice(5));
+    var pr = has ? percentile(u, state.date.slice(5)) : null;
     if (pr) bits.push(ordinal(pr.pct) + " percentile of " + pr.n + " years");
     if (deltaEl) deltaEl.textContent = bits.join(" · ");
   }
@@ -289,7 +344,6 @@
       if (idx < 0) return;
       var x = xs.getPixelForValue(idx);
       var u = conv(U[dayIndex(state.date)]);
-      var y = ys.getPixelForValue(u);
       var ctx = ch.ctx, col = themeColors();
       ctx.save();
       ctx.beginPath();
@@ -298,10 +352,13 @@
       ctx.moveTo(x, ys.top);
       ctx.lineTo(x, ys.bottom);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.fillStyle = u < 0 && isWinterMonth(+state.date.slice(5, 7)) ? "#F87171" : "#38BDF8";
-      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      if (u != null) {
+        var y = ys.getPixelForValue(u);
+        ctx.beginPath();
+        ctx.fillStyle = u < 0 && isWinterMonth(+state.date.slice(5, 7)) ? "#F87171" : "#38BDF8";
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
       if (0 >= ys.min && 0 <= ys.max) {
         var zy = ys.getPixelForValue(0);
@@ -309,6 +366,29 @@
         ctx.fillStyle = "#F87171";
         ctx.font = "650 11px ui-sans-serif, system-ui, sans-serif";
         ctx.fillText("0 " + unit() + " REVERSAL", xs.left + 6, zy - 6);
+        ctx.restore();
+      }
+      var hand = dayIndex(HANDOFF);
+      var fromI = dayIndex(state.from), toI = dayIndex(state.to);
+      if (hand >= fromI && hand <= toI) {
+        var hx = xs.getPixelForValue(hand - fromI);
+        ctx.save();
+        ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = light() ? "rgba(122, 91, 46, 0.95)" : "rgba(243, 178, 103, 0.95)";
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(hx, ys.top);
+        ctx.lineTo(hx, ys.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = light() ? "#7a5b2e" : "#F3B267";
+        ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        var label = "Mar 17";
+        var tw = ctx.measureText(label).width;
+        var lx = Math.max(xs.left + tw / 2 + 2, Math.min(hx, xs.right - tw / 2 - 2));
+        ctx.fillText(label, lx, ys.top + 2);
         ctx.restore();
       }
     }
@@ -324,7 +404,12 @@
     var p10 = indices.map(function (i) { return climoAt(i, "p10"); });
     var p90 = indices.map(function (i) { return climoAt(i, "p90"); });
     var mean = indices.map(function (i) { return climoAt(i, "mean"); });
-    var wind = indices.map(function (i) { return conv(U[i]); });
+    var wind = indices.map(function (i) {
+      return dateAt(i) > HANDOFF ? null : conv(U[i]);
+    });
+    var windNasa = indices.map(function (i) {
+      return dateAt(i) < HANDOFF ? null : conv(U[i]);
+    });
     chart = new Chart(canvas, {
       type: "line",
       data: {
@@ -344,6 +429,25 @@
             segment: {
               borderColor: function (ctx) {
                 var y0 = ctx.p0.parsed.y, y1 = ctx.p1.parsed.y;
+                if (y0 == null || y1 == null) return "#38BDF8";
+                return (y0 < 0 || y1 < 0) ? "#F87171" : "#38BDF8";
+              }
+            }
+          },
+          {
+            label: "u-nasa",
+            data: windNasa,
+            borderColor: col.cyan,
+            borderWidth: 2,
+            borderDash: [5, 4],
+            pointRadius: 0,
+            fill: false,
+            tension: 0.15,
+            spanGaps: false,
+            segment: {
+              borderColor: function (ctx) {
+                var y0 = ctx.p0.parsed.y, y1 = ctx.p1.parsed.y;
+                if (y0 == null || y1 == null) return "#38BDF8";
                 return (y0 < 0 || y1 < 0) ? "#F87171" : "#38BDF8";
               }
             }
@@ -438,7 +542,7 @@
     var liveBtn = $("btnWindLive"), histBtn = $("btnWindHist"), tag = $("windWinTag");
     if (liveBtn) liveBtn.setAttribute("aria-pressed", state.mode === "live" ? "true" : "false");
     if (histBtn) histBtn.setAttribute("aria-pressed", state.mode === "hist" ? "true" : "false");
-    if (tag) tag.textContent = state.mode === "hist" ? "1958–2025" : "16 days";
+    if (tag) tag.textContent = state.mode === "hist" ? ("1958–" + END.slice(0, 4)) : "16 days";
     if (state.mode === "hist") {
       stopPlay();
       refreshAll();

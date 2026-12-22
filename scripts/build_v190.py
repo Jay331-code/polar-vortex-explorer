@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Polar Vortex Explorer v1.11.0 index.html from data/ + v1.8.7 template."""
+"""Build Polar Vortex Explorer v1.12.0 index.html from data/ + v1.8.7 template."""
 from __future__ import annotations
 
 import base64
@@ -24,6 +24,7 @@ PATCHES = Path(__file__).resolve().parent / "patches"
 DIST = ROOT / "dist"
 OUT_INDEX = ROOT / "index.html"
 HIST_JSON = ROOT / "sources" / "historical_60n_10hpa_1958-2025.json"
+OZONE_JSON = DATA / "current_season_ozonewatch.json"
 
 
 def load_json(name: str) -> dict:
@@ -55,7 +56,7 @@ def replace_pv_maps(html: str, b64: str) -> str:
 
 
 def merge_pv_data(pv: dict, gfs: dict, v14: dict, manifest: dict) -> dict:
-    pv["title"] = "Polar Vortex Forecast Explorer — v1.11.0"
+    pv["title"] = "Polar Vortex Forecast Explorer — v1.12.0"
     for k in ("cycle", "series", "kpis", "fetched_at_ct", "fetched_at_utc", "source"):
         if k in gfs:
             pv[k] = gfs[k]
@@ -102,11 +103,11 @@ def cycle_stamps_from_manifest(manifest: dict, gfs_wind: dict) -> dict:
 
 
 def apply_version_strings(html: str) -> str:
-    for old in ("1.8.7", "1.9.0", "1.10.0"):
-        html = html.replace(f"Polar Vortex Explorer v{old}", "Polar Vortex Explorer v1.11.0")
-        html = html.replace(f"Polar Vortex Explorer · v{old}", "Polar Vortex Explorer · v1.11.0")
-        html = html.replace(f"/* Polar Vortex Explorer v{old} globe", "/* Polar Vortex Explorer v1.11.0 globe")
-        html = html.replace(f'ver: "{old}"', 'ver: "1.11.0"')
+    for old in ("1.8.7", "1.9.0", "1.10.0", "1.11.0"):
+        html = html.replace(f"Polar Vortex Explorer v{old}", "Polar Vortex Explorer v1.12.0")
+        html = html.replace(f"Polar Vortex Explorer · v{old}", "Polar Vortex Explorer · v1.12.0")
+        html = html.replace(f"/* Polar Vortex Explorer v{old} globe", "/* Polar Vortex Explorer v1.12.0 globe")
+        html = html.replace(f'ver: "{old}"', 'ver: "1.12.0"')
     return html
 
 
@@ -351,6 +352,41 @@ def add_css(html: str) -> str:
     return html.replace("#btnApply187 { margin-left: 6px; }", "#btnApply187 { margin-left: 6px; }\n" + extra)
 
 
+def embed_ozone(html: str) -> str:
+    """Embed data/current_season_ozonewatch.json. Never touches the frozen R1 file."""
+    if OZONE_JSON.resolve() == HIST_JSON.resolve():
+        raise SystemExit("Ozone Watch output path collides with the frozen Reanalysis 1 archive")
+    if OZONE_JSON.exists():
+        payload = json.loads(OZONE_JSON.read_text(encoding="utf-8"))
+    else:
+        print(f"WARN: {OZONE_JSON} missing — historical chart stays on 1958–2025 Reanalysis 1")
+        payload = {}
+    blob = json.dumps(payload, separators=(",", ":")).replace("</", "<\\/")
+    pat = re.compile(
+        r'(<script id="pv-ozone" type="application/json">)(.*?)(</script>)',
+        re.S,
+    )
+    m = pat.search(html)
+    if m:
+        return html[: m.start()] + m.group(1) + blob + m.group(3) + html[m.end() :]
+    tag = f'<script id="pv-ozone" type="application/json">{blob}</script>\n'
+    if '<script id="pv-hist"' not in html:
+        raise SystemExit("pv-hist script not found; cannot embed Ozone Watch series")
+    return html.replace('<script id="pv-hist"', tag + '<script id="pv-hist"', 1)
+
+
+def copy_ozone_dist() -> None:
+    """Copy the Ozone Watch JSON into dist/data/ for the Pages artifact."""
+    if not OZONE_JSON.exists():
+        print("WARN: Ozone Watch JSON missing; dist/data copy skipped")
+        return
+    dest_dir = DIST / "data"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / OZONE_JSON.name
+    dest.write_bytes(OZONE_JSON.read_bytes())
+    print(f"Copied {OZONE_JSON.name} to {dest} ({dest.stat().st_size} bytes)")
+
+
 def embed_historical(html: str) -> str:
     """Embed the static 1958–2025 u-wind series into <script id="pv-hist">."""
     if not HIST_JSON.exists():
@@ -418,6 +454,7 @@ def main() -> None:
     html = patch_flux_card_dates(html)
     html = patch_fa_footer_script(html)
 
+    html = embed_ozone(html)
     html = embed_historical(html)
     html = replace_script_json(html, "pv-data", pv)
     html = replace_script_json(html, "pv-vertical", vertical)
@@ -463,7 +500,8 @@ def main() -> None:
         print(f"Copied historical 3D bundles to {dest}")
     else:
         print("WARN: data/historical-3d missing; historical globe bundles were not copied")
-    print(f"Build v1.11.0 OK (accuracy={accuracy_status})")
+    copy_ozone_dist()
+    print(f"Build v1.12.0 OK (accuracy={accuracy_status})")
 
 
 if __name__ == "__main__":
