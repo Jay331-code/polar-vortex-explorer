@@ -1239,7 +1239,7 @@ html[data-theme="light"] .hist3d-readout, html[data-theme="light"] .hist3d-banne
       <p class="vm-caption map-view-note" id="mapViewNote" hidden></p>
       <p class="vm-caption overlay-note" id="globeOverlayNote" hidden></p>
     </section>
-        <section class="card panel" id="windCard">
+            <section class="card panel" id="windCard">
       <div class="wind-card-head">
         <h2>Wind at 60°N, 10 hPa <span class="win-tag" id="windWinTag">16 days</span></h2>
         <div class="hist-mode-toggle" role="group" aria-label="Wind chart mode">
@@ -11215,9 +11215,14 @@ if (window.PVPage) PVPage.initChrome();
     var lastX = -1e9;
     var span = Math.max(1, indices.length - 1);
     function xOf(k) { return (k / span) * (chartWidth || 320); }
-    function textFor(i) {
+    function textFor(i, isEnd) {
       var ds = dateAt(i), m = +ds.slice(5, 7), d = +ds.slice(8, 10);
-      if (phone) return MON[m - 1];
+      if (phone) {
+        // A short season that ends mid-month would otherwise repeat the month
+        // ("Nov  Dec  Dec"). Keep the month on the 1st and date the last day.
+        if (isEnd && d !== 1) return MON[m - 1] + " " + d;
+        return MON[m - 1];
+      }
       if (indices.length > 200) return MON[m - 1] + (d === 1 ? " " + ds.slice(0, 4) : "");
       return MON[m - 1] + " " + d;
     }
@@ -11234,13 +11239,19 @@ if (window.PVPage) PVPage.initChrome();
     var shown = 0;
     candidates.forEach(function (k) {
       var x = xOf(k);
-      if (shown && x - lastX < minSep && k !== indices.length - 1) return;
-      if (k === indices.length - 1 && shown && x - lastX < minSep) {
-        labels[k] = textFor(indices[k]);
-        return;
+      var isEnd = k === indices.length - 1;
+      if (shown && x - lastX < minSep && !isEnd) return;
+      var text = textFor(indices[k], isEnd);
+      if (isEnd && shown) {
+        for (var p = k - 1; p >= 0; p--) {
+          if (!labels[p]) continue;
+          if (labels[p] === text) text = "";
+          break;
+        }
       }
-      labels[k] = textFor(indices[k]);
-      lastX = x; shown++;
+      if (!text) return;
+      labels[k] = text;
+      if (!(isEnd && x - lastX < minSep)) { lastX = x; shown++; }
     });
     if (shown > maxN + 2) {
       // already spaced by 64px; keep as is
@@ -11259,6 +11270,61 @@ if (window.PVPage) PVPage.initChrome();
       cyan: "#38BDF8",
       play: L ? "#111418" : "#EDEFF2"
     };
+  }
+
+  function plateColor() {
+    function parse(c) {
+      var m = String(c || "").match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      var p = m[1].split(",").map(function (s) { return parseFloat(s); });
+      if (p.length < 3 || p.some(function (n) { return !isFinite(n); })) return null;
+      return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+    }
+    var stack = [];
+    var node = $("windCard") || document.body;
+    while (node) {
+      var parsed = parse(getComputedStyle(node).backgroundColor);
+      if (parsed && parsed.a > 0.01) stack.push(parsed);
+      if (parsed && parsed.a >= 0.99) break;
+      node = node.parentElement;
+    }
+    if (!stack.length) return light() ? "#ffffff" : "#08090A";
+    var acc = stack[stack.length - 1];
+    for (var i = stack.length - 2; i >= 0; i--) {
+      var s = stack[i], a = s.a;
+      acc = {
+        r: s.r * a + acc.r * (1 - a),
+        g: s.g * a + acc.g * (1 - a),
+        b: s.b * a + acc.b * (1 - a),
+        a: 1
+      };
+    }
+    function hex(v) {
+      var h = Math.max(0, Math.min(255, Math.round(v))).toString(16);
+      return h.length < 2 ? "0" + h : h;
+    }
+    return "#" + hex(acc.r) + hex(acc.g) + hex(acc.b);
+  }
+
+  function drawChip(ctx, text, x, baselineY, align, baseline, fill, plate) {
+    ctx.save();
+    ctx.font = "650 11px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = align;
+    ctx.textBaseline = baseline;
+    var tw = ctx.measureText(text).width;
+    var th = 12;
+    var padX = 4, padY = 2;
+    var left = align === "right" ? x - tw : align === "center" ? x - tw / 2 : x;
+    var top = baseline === "bottom" ? baselineY - th : baseline === "middle" ? baselineY - th / 2 : baselineY;
+    ctx.fillStyle = plate;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(left - padX, top - padY, tw + padX * 2, th + padY * 2, 4);
+    else ctx.rect(left - padX, top - padY, tw + padX * 2, th + padY * 2);
+    ctx.fill();
+    ctx.fillStyle = fill;
+    ctx.fillText(text, x, baselineY);
+    ctx.restore();
+    return tw;
   }
 
   var playheadPlugin = {
@@ -11288,11 +11354,21 @@ if (window.PVPage) PVPage.initChrome();
       ctx.restore();
       if (0 >= ys.min && 0 <= ys.max) {
         var zy = ys.getPixelForValue(0);
-        ctx.save();
-        ctx.fillStyle = "#F87171";
+        var plate = plateColor();
+        var zeroText = "0 " + unit() + " REVERSAL";
         ctx.font = "650 11px ui-sans-serif, system-ui, sans-serif";
-        ctx.fillText("0 " + unit() + " REVERSAL", xs.left + 6, zy - 6);
-        ctx.restore();
+        var zeroW = ctx.measureText(zeroText).width;
+        var above = zy - 4;
+        var chipTop = above - 12 - 2;
+        var baseline = "bottom";
+        var chipY = above;
+        if (chipTop < ys.top + 1) {
+          baseline = "top";
+          chipY = Math.min(ys.bottom - 14, zy + 4);
+        }
+        var chipX = xs.left + 8;
+        if (chipX + zeroW + 8 > xs.right) chipX = Math.max(xs.left + 2, xs.right - zeroW - 8);
+        drawChip(ctx, zeroText, chipX, chipY, "left", baseline, "#F87171", plate);
       }
       var hand = dayIndex(HANDOFF);
       var fromI = dayIndex(state.from), toI = dayIndex(state.to);
@@ -11307,14 +11383,25 @@ if (window.PVPage) PVPage.initChrome();
         ctx.lineTo(hx, ys.bottom);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = light() ? "#7a5b2e" : "#F3B267";
         ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
-        ctx.textAlign = "center";
         ctx.textBaseline = "top";
         var label = "Mar 17";
         var tw = ctx.measureText(label).width;
-        var lx = Math.max(xs.left + tw / 2 + 2, Math.min(hx, xs.right - tw / 2 - 2));
-        ctx.fillText(label, lx, ys.top + 2);
+        var gap = 6;
+        var lx = hx - gap;
+        ctx.textAlign = "right";
+        if (lx - tw < xs.left + 2) {
+          ctx.textAlign = "left";
+          lx = Math.min(hx + gap, xs.right - tw - 2);
+        }
+        var plate = plateColor();
+        var ly = ys.top + 3;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = plate;
+        ctx.lineWidth = 3;
+        ctx.strokeText(label, lx, ly);
+        ctx.fillStyle = light() ? "#7a5b2e" : "#F3B267";
+        ctx.fillText(label, lx, ly);
         ctx.restore();
       }
     }
