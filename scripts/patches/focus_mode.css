@@ -3,20 +3,24 @@
   position: absolute; top: 10px; right: 10px; z-index: 7;
   width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0;
   display: inline-grid; place-items: center; border-radius: 10px; cursor: pointer;
-  color: var(--muted, #a7b2c0); background: rgba(255,255,255,0.05);
-  border: 1px solid var(--border, #2d3846);
+  color: var(--muted, #a7b2c0); background: transparent;
+  border: 1px solid transparent; opacity: 0.7;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
-.pv-focus-btn svg { width: 18px; height: 18px; display: block; pointer-events: none; }
-.pv-focus-btn:hover, .pv-focus-btn:focus-visible { color: var(--accent, #5ec8e8); border-color: var(--accent, #5ec8e8); outline: none; }
+.pv-focus-btn svg { width: 17px; height: 17px; display: block; pointer-events: none; }
+.pv-focus-btn:hover, .pv-focus-btn:focus-visible { opacity: 1; color: var(--accent, #5ec8e8); border-color: var(--accent, #5ec8e8); background: rgba(94, 200, 232, 0.08); outline: none; }
 .pv-focus-btn--inline { position: static; flex: none; margin-left: auto; align-self: flex-start; }
 .pv-focus-btn--corner-low { top: auto; bottom: 10px; }
-html[data-theme="light"] .pv-focus-btn { background: rgba(0,0,0,0.03); }
+html[data-theme="light"] .pv-focus-btn { background: transparent; }
+html[data-theme="light"] .pv-focus-btn:hover, html[data-theme="light"] .pv-focus-btn:focus-visible { background: rgba(14, 116, 144, 0.08); }
+html[data-theme="light"] .pv-focus-overlay { background: rgba(15, 23, 34, 0.62); }
+html[data-theme="light"] .pv-focus-close { background: rgba(0, 0, 0, 0.05); color: var(--text, #111827); border-color: var(--border, #cbd5e1); }
 
 /* hosts */
 #kpis .kpi, .fa-kpis .kpi, #gasTotal .gas-chip { position: relative; }
-#kpis .kpi > .pv-focus-btn, .fa-kpis .kpi > .pv-focus-btn { top: 8px; right: 8px; width: 32px; height: 32px; min-width: 32px; min-height: 32px; opacity: 0.8; }
-#kpis .kpi > .label, .fa-kpis .kpi > .label { padding-right: 36px; }
+#kpis .kpi > .pv-focus-btn, .fa-kpis .kpi > .pv-focus-btn { top: 6px; right: 6px; width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+#kpis .kpi > .label, .fa-kpis .kpi > .label { padding-right: 36px; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.35; }
 #gasTotal .gas-chip > .pv-focus-btn { top: 8px; right: 8px; }
 #gasTotal .gas-chip > .lbl { padding-right: 40px; }
 #vortexMaps { position: relative; }
@@ -104,7 +108,18 @@ body.pv-focus-lock { position: fixed; left: 0; right: 0; width: 100%; }
 .pv-focus-body #hist3dCard .hist3d-head, .pv-focus-body #hist3dCard > .desc { display: none; }
 .pv-focus-body #sswTrend { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .pv-focus-body .pv-focus-group > .vv-row { flex: 1 1 auto; }
-.pv-focus-body #vortexMaps > #globeCard { flex: 1 1 auto; }
+.pv-focus-body #vortexMaps { padding: 10px 16px 12px; gap: 6px; }
+.pv-focus-body #vortexMaps .ctrl-row, .pv-focus-body #vortexMaps .controls { margin-bottom: 4px; gap: 8px 14px; }
+.pv-focus-body #vortexMaps > #globeCard { flex: 1 1 auto; padding: 8px 16px 10px; min-height: 0; justify-content: center; }
+.pv-focus-body #vortexMaps .globe-stage { gap: 20px; align-items: center; }
+.pv-focus-body #vortexMaps .globe-holder { width: min(100%, calc(100vh - 410px), 490px) !important; height: min(100%, calc(100vh - 410px), 490px) !important; aspect-ratio: 1 / 1; }
+.pv-focus-body #vortexMaps .globe-holder canvas,
+.pv-focus-body #vortexMaps .globe-canvas { width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; }
+.pv-focus-body #vortexMaps .pv-scale.is-v .pv-scale-body,
+.pv-focus-body #vortexMaps .pv-scale.is-v .pv-scale-ticks { height: min(300px, calc(100vh - 450px)); }
+.pv-focus-body #vortexMaps .pv-scale.is-v canvas { height: 100%; }
+.pv-focus-body #vortexMaps .globe-card .anim-bar { margin: 10px 0 0; }
+.pv-focus-body #vortexMaps .globe-card .globe-tools { margin: 8px 0 0; }
 .pv-focus-body #hist3dCard { margin: 0; flex: 1 1 auto; display: flex !important; flex-direction: column; }
 .pv-focus-body #hist3dCard .hist3d-layout { flex: 1 1 auto; align-items: center; }
 .pv-focus-body #hist3dCard .hist3d-stage { width: min(100%, calc(100vh - 330px), 1100px); }
