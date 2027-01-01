@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>Polar Vortex Explorer v1.13.0</title>
+<title>Polar Vortex Explorer v1.13.1</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2308090A' stroke='%235ec8e8' stroke-width='2'/%3E%3C/svg%3E">
 <!-- Chart.js 4.4.7 (MIT) inlined in v1.5 so the page works fully offline -->
 <script>/**
@@ -1261,13 +1261,86 @@ body.pv-focus-lock .pv-chart-tip { z-index: 10050; }
 </style>
 <!-- FOCUS_MODE_CSS_END -->
 
+<style id="pv-v1131-globe-light-touch">
+/* v1.13.1: main Vortex globe floats on the page; other cards are unchanged. */
+html #vortexMaps,
+html[data-theme="light"] #vortexMaps,
+.pv-focus-body #vortexMaps {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html #vortexMaps #mapCanvas,
+html #vortexMaps #mapCanvasB {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+html #vortexMaps #globeCard:not(:focus-visible) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+html #vortexMaps #globeCard:focus-visible {
+  background: transparent;
+  box-shadow: 0 0 0 2px rgba(94,200,232,0.6);
+}
+.pv-focus-dialog:has(#vortexMaps) {
+  background: var(--bg, #08090A);
+  border-color: transparent;
+  box-shadow: none;
+}
+html #vortexMaps #globeCard:fullscreen,
+html #vortexMaps #globeCard.is-pseudo-fs,
+html #vortexMaps #globeCard.pseudo-fs {
+  background: var(--bg, #08090A);
+  border-color: transparent;
+}
+html #vortexMaps #globeCard:-webkit-full-screen { background: var(--bg, #08090A); border-color: transparent; }
+html #vortexMaps #globeCard:focus-visible,
+html #vortexMaps #globeCard.is-pseudo-fs:focus-visible,
+html #vortexMaps #globeCard:fullscreen:focus-visible {
+  box-shadow: 0 0 0 2px rgba(94,200,232,0.6);
+}
+a#globeSources,
+html[data-theme="light"] a#globeSources {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 8px 0 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #8B929A;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: none;
+  animation: none;
+  cursor: pointer;
+}
+html[data-theme="light"] a#globeSources { color: #5D636C; }
+html a#globeSources:hover, html a#globeSources:focus-visible { text-decoration: underline; }
+html a#globeSources:focus-visible { outline: 2px solid #8B929A; outline-offset: 2px; }
+</style>
 </head>
 <body>
   <div class="wrap">
     
 
     <header class="hero" id="hero">
-      <div class="hero-top"><div class="kicker">Polar Vortex Explorer · v1.13.0</div>
+      <div class="hero-top"><div class="kicker">Polar Vortex Explorer · v1.13.1</div>
         <div class="hero-toggles"><div class="unit-toggle" role="group" aria-label="Wind units"><button type="button" id="btnUnitMph" aria-pressed="true">MPH</button><button type="button" id="btnUnitMs" aria-pressed="false">M/S</button></div>
         <button type="button" class="theme-toggle" id="btnTheme" aria-pressed="false">Light</button></div></div>
       <h1>Polar Vortex Explorer</h1>
@@ -1388,6 +1461,7 @@ body.pv-focus-lock .pv-chart-tip { z-index: 10050; }
       </div>
       <p class="vm-caption map-view-note" id="mapViewNote" hidden></p>
       <p class="vm-caption overlay-note" id="globeOverlayNote" hidden></p>
+      <a id="globeSources" href="#aboutData" aria-controls="aboutDetails">Sources: NOAA GFS · Coastlines © Natural Earth</a>
     </section>
                     <section class="card panel" id="windCard">
       <div class="wind-card-head">
@@ -8660,8 +8734,12 @@ void main() {
       if (panelB) panelB.hidden = !split;
       if (window.PVGlobeUI) PVGlobeUI.setLayout(split, uiModel === "compare");
 
+      const shownModels = [];
       function paint(canvas, cbar, titleEl, ticksEl, headingEl, model, cycle, level) {
         const slice = getSlice(model, cycle, h, level);
+        // Unavailable selections leave the previous globe image in place; credit that image.
+        if (slice) canvas.dataset.pvShownModel = slice.model || model;
+        if (canvas.dataset.pvShownModel) shownModels.push(canvas.dataset.pvShownModel);
         if (!slice) {
           if (headingEl) headingEl.textContent = "Unavailable — " + (MODEL_SHORT[model] || model) + " " + pad2(cycle) + "Z · " + levelText(level) + " · " + PVT.lead(h, addHoursIso(runInitUtc(cycle), h));
           return;
@@ -8701,6 +8779,17 @@ void main() {
               document.getElementById("cbarTicks"), titleA, uiModel, uiCycle, uiLevel);
       }
       updateCaptions();
+      const sourceLink = document.getElementById("globeSources");
+      if (sourceLink) {
+        const sourceNames = { gfs: "NOAA GFS", ifs: "ECMWF IFS", aifs: "ECMWF AIFS" };
+        const sources = [];
+        shownModels.forEach(function (m) {
+          const name = sourceNames[m];
+          if (name && sources.indexOf(name) < 0) sources.push(name);
+        });
+        const text = "Sources: " + sources.concat(["Coastlines © Natural Earth"]).join(" · ");
+        if (sourceLink.textContent !== text) sourceLink.textContent = text;
+      }
     }
 
     function buildHourTicks() {
@@ -13207,5 +13296,42 @@ if (window.PVPage) PVPage.initChrome();
 })();
 </script>
 <!-- FOCUS_MODE_JS_END -->
+<script id="pv-v1131-globe-sources">
+(function () {
+  const link = document.getElementById("globeSources");
+  const globe = document.getElementById("globeCard");
+  const section = document.getElementById("vortexMaps");
+  if (!link || !globe || !section) return;
+  function place() {
+    const full = document.fullscreenElement === globe || document.webkitFullscreenElement === globe ||
+      globe.classList.contains("is-pseudo-fs") || globe.classList.contains("pseudo-fs");
+    const parent = full ? globe : section;
+    if (link.parentNode !== parent) parent.appendChild(link);
+  }
+  document.addEventListener("fullscreenchange", place);
+  document.addEventListener("webkitfullscreenchange", place);
+  new MutationObserver(place).observe(globe, { attributes: true, attributeFilter: ["class"] });
+  link.addEventListener("click", function (e) {
+    e.preventDefault();
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+    if (globe.classList.contains("is-pseudo-fs") || globe.classList.contains("pseudo-fs")) {
+      const fs = document.getElementById("btnGlobeFs");
+      if (fs && fs.getAttribute("aria-pressed") === "true" && !document.fullscreenElement) fs.click();
+      globe.classList.remove("is-pseudo-fs", "pseudo-fs");
+    }
+    if (window.PVFocus && window.PVFocus.isOpen()) window.PVFocus.close();
+    const details = document.getElementById("aboutDetails");
+    if (details) {
+      details.open = true;
+      const summary = details.querySelector("summary");
+      if (summary) summary.focus({ preventScroll: true });
+    }
+    const about = document.getElementById("aboutData");
+    if (about) about.scrollIntoView({ behavior: "auto", block: "start" });
+  });
+  place();
+})();
+</script>
 </body>
 </html>
